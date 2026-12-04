@@ -1,0 +1,14 @@
+=== MOUNT VERIFICATION ===
+Filesystem     Type     Size  Used Avail Use% Mounted on
+/dev/sr0       iso9660   11G   11G     0 100% /mnt/rocky-dvd
+
+=== LOCAL REPOLIST ===
+repo id                           repo name
+local-AppStream                   Rocky Linux Local AppStream
+local-BaseOS                      Rocky Linux Local BaseOS
+
+=== PACKAGE SOURCE VERIFICATION ===
+Name        : tmux
+Version     : 3.3a
+Signature   :
+Packager    : Rocky Linux Build System <releng@rockylinux.org>

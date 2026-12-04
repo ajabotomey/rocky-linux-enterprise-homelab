@@ -1,0 +1,13 @@
+[local-BaseOS]
+name=Rocky Linux Local BaseOS
+baseurl=file:///mnt/rocky-dvd/BaseOS
+enabled=1
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM=GPG-KEY-Rocky-10
+
+[local-AppStream]
+name=Rocky Linux Local AppStream
+baseurl=file:///mnt/rocky-dvd/AppStream
+enabled=1
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-10
