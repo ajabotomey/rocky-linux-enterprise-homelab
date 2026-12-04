@@ -1,0 +1,38 @@
+=== SELINUX MODE & CONTEXT ===
+Enforcing
+unconfined_u:object_r:httpd_sys_content_t:s0 /srv/webapp
+unconfined_u:object_r:httpd_sys_content_t:s0 /srv/webapp/index.html
+SELinux fcontext                                   type               Context
+
+/src/webapp(/.*)?                                  all files          system_u:object_r:httpd_sys_content_t:s0 
+/srv/webapp(/.*)?                                  all files          system_u:object_r:httpd_sys_content_t:s0 
+
+=== FIREWALLD ACTIVE RULES ===
+public (default, active)
+  target: default
+  ingress-priority: 0
+  egress-priority: 0
+  icmp-block-inversion: no
+  interfaces: ens18
+  sources: 
+  services: cockpit dhcpv6-client http ssh
+  ports: 
+  protocols: 
+  forward: yes
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+=== HTTP RESPONSE ===
+HTTP/1.1 200 OK
+Date: Fri, 04 Dec 2026 23:50:18 GMT
+Server: Apache/2.4.63 (Rocky Linux)
+Last-Modified: Fri, 04 Dec 2026 23:42:25 GMT
+ETag: "48-661d76da615e7"
+Accept-Ranges: bytes
+Content-Length: 72
+Content-Type: text/html; charset=UTF-8
+
+<h1>Enterprise Web App - Served by Rocky Linux (SELinux Enforcing)</h1>
