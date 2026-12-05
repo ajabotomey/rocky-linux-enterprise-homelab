@@ -9,13 +9,15 @@ jobs:
   validate-infrastructure:
     runs-on: rocky-host
     steps:
-      - name: Check out repository files
+      - name: Check out repository from local Gitea
         run: |
-          echo "Validating repository structure on $(hostname -f)..."
-          ls -la
+          rm -rf repo
+          git clone --depth 1 http://localhost:3030/aj/enterprise-homelab-ci.git repo
+          cd repo && ls -la
 
       - name: Validate Ansible Playbook Syntax
         run: |
+          cd repo
           ansible-playbook --syntax-check \
             -i 07-ansible-automation/inventory.ini \
             13-centralized-logging-loki/deploy-promtail.yml \
@@ -24,10 +26,12 @@ jobs:
 
       - name: Validate OpenTofu Configuration
         run: |
-          cd 12-infrastructure-as-code
+          cd repo/12-infrastructure-as-code
           tofu fmt -check -recursive
+          tofu init -backend=false
           tofu validate
 
       - name: Validate Kubernetes Manifests (Dry-Run)
         run: |
+          cd repo
           kubectl apply --dry-run=client -f 16-kubernetes-basics-k3s/manifests/web-app-stack.yaml
