@@ -1,0 +1,35 @@
+=== BLOCK DEVICES & LVM TOPOLOGY ===
+NAME                 FSTYPE      FSVER            LABEL                 UUID                                   FSAVAIL FSUSE% MOUNTPOINTS
+sda                                                                                                                           
+├─sda1               vfat        FAT32                                  A968-070C                               589.9M     1% /boot/efi
+├─sda2               xfs                                                12d943b7-4d57-4ead-8410-89ad9975723a      1.5G    21% /boot
+└─sda3               LVM2_member LVM2 001                               TbW22C-ZDZE-N5WP-EMoT-0UYh-6r2h-J6tCMK                
+  ├─rl_customer-root xfs                                                66f99f92-c864-4e8a-b8d0-f54dc5d25a0b     23.1G    12% /
+  └─rl_customer-swap swap        1                                      fe7723ea-32d2-4ef7-834e-dbcbb91578f3                  [SWAP]
+sdb                  LVM2_member LVM2 001                               BX0fVs-Rssz-AZa6-y7Y4-Z6GX-iFt8-fJeq9k                
+└─vg_appdata-lv_data xfs                                                238aad0d-a618-4090-89c2-ee1fe6ffd409                  
+sdc                  LVM2_member LVM2 001                               CQPUDT-8KAn-dbd0-bpzZ-AVbu-ozsK-WVYLdR                
+└─vg_appdata-lv_data xfs                                                238aad0d-a618-4090-89c2-ee1fe6ffd409                  
+sr0                  iso9660     Joliet Extension Rocky-10-3-x86_64-dvd 2026-11-12-23-09-24-00                       0   100% /mnt/rocky-dvd
+
+=== PHYSICAL VOLUMES ===
+  PV         VG          Fmt  Attr PSize  PFree   
+  /dev/sda3  rl_customer lvm2 a--  29.41g       0 
+  /dev/sdb   vg_appdata  lvm2 a--  <5.00g       0 
+  /dev/sdc   vg_appdata  lvm2 a--  <5.00g 1016.00m
+
+=== VOLUME GROUPS ===
+  VG          #PV #LV #SN Attr    VSize  VFree   
+  rl_customer   1   2   0 wz--n-- 29.41g       0 
+  vg_appdata    2   1   0 wz--n--  9.99g 1016.00m
+
+=== LOGICAL VOLUMES ===
+  LV      VG          Attr       LSize   Pool Origin Data%  Meta%  Move Log Cpy%Sync Convert
+  root    rl_customer -wi-ao---- <26.21g                                                    
+  swap    rl_customer -wi-ao----   3.20g                                                    
+  lv_data vg_appdata  -wi-a-----   9.00g                                                    
+
+=== MOUNTED XFS FILESYSTEM & DATA INTEGRITY ===
+Filesystem                   Type  Size  Used Avail Use% Mounted on
+/dev/mapper/rl_customer-root xfs    27G  3.1G   24G  12% /
+/mnt/appdata/production-dataset.bin: OK
