@@ -18,3 +18,15 @@ yes
 === LISTENING UDP SOCKET (:51820) ===
 UNCONN 0      0                                0.0.0.0:51820      0.0.0.0:*   
 UNCONN 0      0                                   [::]:51820         [::]:*   
+
+=== LIVE WIREGUARD HANDSHAKE VERIFICATION ===
+interface: wg0
+  public key: 3C7N/TCcR+hsHjbmjVbevsb6JcLXkdyN7OWji9XP1R0=
+  private key: (hidden)
+  listening port: 51820
+
+peer: xKkiLo+sk132IhXjWIwRuzdbYYXLg1sZaKPJaJ3Ozz4=
+  endpoint: 192.168.1.157:53380
+  allowed ips: 10.200.0.2/32
+  latest handshake: 1 minute, 35 seconds ago
+  transfer: 182.92 KiB received, 233.86 KiB sent
