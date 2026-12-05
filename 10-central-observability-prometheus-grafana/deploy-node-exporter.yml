@@ -1,0 +1,80 @@
+---
+- name: Deploy Prometheus Node Exporter Across Enterprise Fleet
+  hosts: all
+  become: true
+
+  vars:
+    node_exporter_version: "1.8.2"
+    gh_host: "https://github.com"
+    gh_org: "prometheus"
+    gh_repo: "node_exporter"
+    gh_rel: "releases/download"
+
+  tasks:
+    - name: Create dedicated node_exporter system user
+      ansible.builtin.user:
+        name: node_exporter
+        system: true
+        shell: /sbin/nologin
+        create_home: false
+        state: present
+
+    - name: Download and extract node_exporter binary
+      ansible.builtin.unarchive:
+        src: "{{ gh_host }}/{{ gh_org }}/{{ gh_repo }}/{{ gh_rel }}/v{{ node_exporter_version }}/node_exporter-{{ node_exporter_version }}.linux-amd64.tar.gz"
+        dest: /tmp
+        remote_src: true
+        creates: "/tmp/node_exporter-{{ node_exporter_version }}.linux-amd64/node_exporter"
+
+    - name: Install node_exporter binary to /usr/local/bin
+      ansible.builtin.copy:
+        src: "/tmp/node_exporter-{{ node_exporter_version }}.linux-amd64/node_exporter"
+        dest: /usr/local/bin/node_exporter
+        owner: node_exporter
+        group: node_exporter
+        mode: "0755"
+        remote_src: true
+      notify: Restart node_exporter
+
+    - name: Configure node_exporter systemd service unit
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/node_exporter.service
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Prometheus Node Exporter
+          Wants=network-online.target
+          After=network-online.target
+
+          [Service]
+          User=node_exporter
+          Group=node_exporter
+          Type=simple
+          ExecStart=/usr/local/bin/node_exporter --collector.systemd
+          Restart=always
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Restart node_exporter
+
+    - name: Enable and start node_exporter service
+      ansible.builtin.systemd:
+        name: node_exporter
+        daemon_reload: true
+        state: started
+        enabled: true
+
+    - name: Open TCP port 9100 in firewalld for Prometheus scraping
+      ansible.posix.firewalld:
+        port: 9100/tcp
+        permanent: true
+        immediate: true
+        state: enabled
+
+  handlers:
+    - name: Restart node_exporter
+      ansible.builtin.systemd:
+        name: node_exporter
+        state: restarted

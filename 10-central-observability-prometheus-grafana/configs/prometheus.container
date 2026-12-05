@@ -1,0 +1,18 @@
+[Unit]
+Description=Prometheus Time-Series Monitoring Server
+After=network-online.target
+
+[Container]
+Image=docker.io/prom/prometheus:latest
+ContainerName=prometheus
+Network=host
+Volume=%h/observability/prometheus/config:/etc/prometheus:ro,Z
+Volume=%h/observability/prometheus/data:/prometheus:Z
+Exec=--config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --web.listen-address=:9091
+
+[Service]
+Restart=always
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

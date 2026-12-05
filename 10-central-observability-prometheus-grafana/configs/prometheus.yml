@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: "enterprise_linux_fleet"
+    static_configs:
+      - targets:
+          - "rocky-lab01.lab.local:9100"
+          - "rocky-nfs01.lab.local:9100"
+          - "rocky-idm01.lab.local:9100"
