@@ -1,0 +1,18 @@
+[Unit]
+Description=Prometheus Alertmanager Service
+After=network-online.target
+
+[Container]
+Image=docker.io/prom/alertmanager:latest
+ContainerName=alertmanager
+Network=host
+Volume=%h/observability/alertmanager/config:/etc/alertmanager:ro,Z
+Volume=%h/observability/alertmanager/data:/alertmanager:Z
+Exec=--config.file=/etc/alertmanager/alertmanager.yml --storage.path=/alertmanager --web.listen-address=:9093
+
+[Service]
+Restart=always
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

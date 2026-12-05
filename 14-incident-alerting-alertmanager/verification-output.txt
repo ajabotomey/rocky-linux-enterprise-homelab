@@ -1,0 +1,22 @@
+=== ALERTMANAGER SYSTEMD USER SERVICE & READY CHECK (rocky-lab01) ===
+active
+OK
+
+=== LOADED PROMETHEUS ALERTING RULES ===
+"name":"enterprise_linux_alerts"
+"name":"InstanceDown"
+"name":"SystemdUnitFailed"
+"name":"HighDiskUsage"
+
+=== POST-RECOVERY FLEET SCRAPE HEALTH ===
+"scrapeUrl":"http://rocky-lab01.lab.local:9100/metrics"
+"health":"up"
+"scrapeUrl":"http://rocky-nfs01.lab.local:9100/metrics"
+"health":"up"
+"scrapeUrl":"http://rocky-idm01.lab.local:9100/metrics"
+"health":"up"
+"scrapeUrl":"http://localhost:9091/metrics"
+"health":"up"
+
+=== FIREWALLD PORTS (rocky-lab01) ===
+3000/tcp 3100/tcp 8080/tcp 9091/tcp 9093/tcp 9100/tcp

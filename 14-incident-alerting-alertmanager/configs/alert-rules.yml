@@ -1,0 +1,29 @@
+groups:
+  - name: enterprise_linux_alerts
+    rules:
+      - alert: InstanceDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Target {{ $labels.instance }} is down"
+          description: "{{ $labels.instance }} (job {{ $labels.job }}) has been unreachable for more than 30 seconds."
+
+      - alert: SystemdUnitFailed
+        expr: node_systemd_unit_state{state="failed"} == 1
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Systemd unit {{ $labels.name }} failed on {{ $labels.instance }}"
+          description: "Systemd unit {{ $labels.name }} entered a failed state on {{ $labels.instance }}."
+
+      - alert: HighDiskUsage
+        expr: (1 - (node_filesystem_avail_bytes{fstype=~"xfs|ext4"} / node_filesystem_size_bytes{fstype=~"xfs|ext4"})) * 100 > 85
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High disk usage on {{ $labels.instance }} ({{ $labels.mountpoint }})"
+          description: "Filesystem {{ $labels.mountpoint }} on {{ $labels.instance }} is over 85% full."
