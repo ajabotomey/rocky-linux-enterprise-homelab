@@ -15,8 +15,8 @@ A hands-on infrastructure lab built on **Proxmox VE** using **Rocky Linux**, des
 | 01 | [Offline Local DNF Repository](./01-local-dnf-repository/) | `dnf`, `/etc/fstab`, ISO9660 mounts, GPG verification | Completed |
 | 02 | [SELinux & Apache Web Hosting](./02-selinux-apache-web/) | `httpd`, `firewalld`, `semanage fcontext`, `restorecon`, `ausearch` | Completed |
 | 03 | [LVM Storage & Live Expansion](./03-lvm-xfs-storage/) | `pvcreate`, `vgcreate`, `lvcreate`, `lvextend -r`, XFS | Completed |
-| 04 | Custom Systemd Units & Cockpit | `systemctl`, `journalctl`, `.service` & `.timer` units, Cockpit | Planned |
-| 05 | Rootless Containers (Podman) | `podman`, `loginctl enable-linger`, container systemd units | Planned |
+| 04 | [Custom Systemd Units & Cockpit](./04-systemd-cockpit/) | `systemctl`, `journalctl`, `.service` & `.timer` units, Cockpit | Completed |
+| 05 | Rootless Containers (Podman) | `podman`, `loginctl enable-linger`, container systemd quadlets | Planned |
 
 ## Repository Conventions
 * **`configs/`**: Sanitized production configuration files directly from lab servers.
