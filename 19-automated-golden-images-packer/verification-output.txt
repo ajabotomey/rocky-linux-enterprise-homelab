@@ -1,0 +1,18 @@
+=== PACKER VERSION & HCL VALIDATION ===
+Packer v1.11.2
+
+Your version of Packer is out of date! The latest version
+is 1.16.3. You can update by downloading from www.packer.io/downloads
+The configuration is valid.
+
+=== FIREWALLD PORTS (KICKSTART HTTP SERVER :8802) ===
+2222/tcp 3000/tcp 3030/tcp 3100/tcp 6643/tcp 8080/tcp 8443/tcp 8802/tcp 9091/tcp 9093/tcp 9100/tcp 10250/tcp 30080/tcp
+
+=== LAB SERVICES RESTORED ===
+active
+active
+active
+active
+active
+active
+active

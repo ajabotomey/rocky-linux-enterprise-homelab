@@ -1,6 +1,6 @@
 # Enterprise Linux & Proxmox Homelab
 
-A hands-on multi-node infrastructure lab built on **Proxmox VE** using **Rocky Linux**, designed to simulate real-world Enterprise Linux administration, identity management, internal PKI, security hardening, storage architecture, automation, observability, centralized logging, incident alerting, host intrusion detection, disaster recovery, Infrastructure as Code, container orchestration, and self-hosted CI/CD.
+A hands-on multi-node infrastructure lab built on **Proxmox VE** using **Rocky Linux**, designed to simulate real-world Enterprise Linux administration, identity management, internal PKI, security hardening, storage architecture, automation, observability, centralized logging, incident alerting, host intrusion detection, disaster recovery, immutable golden images, Infrastructure as Code, container orchestration, and self-hosted CI/CD.
 
 ## Infrastructure Topology
 
@@ -24,10 +24,11 @@ flowchart TB
             PROXY["Nginx TLS Reverse Proxy (:8443)<br/>FreeIPA-Signed X.509 Certs (certmonger)<br/>grafana.lab.local · git.lab.local"]
             POD["Rootless Podman Quadlets<br/>Nginx (:8080) · Prometheus (:9091) · Alertmanager (:9093)<br/>Grafana (:3000) · Loki (:3100) · Gitea (:3030/:2222)"]
             K3S["k3s Kubernetes (:6443)<br/>enterprise-app Deployment (NodePort :30080)"]
-            ANS["Ansible Control Node & Gitea Actions Runner<br/>(ansible-core · act_runner · OpenTofu IaC)"]
+            ANS["Ansible Control Node · Gitea Actions Runner<br/>Packer Image Builder · OpenTofu IaC Engine"]
             AGT1["Node Exporter (:9100) · Promtail<br/>auditd · Fail2ban · AIDE FIM"]
         end
 
+        TPL["Golden VM Templates<br/>9000 (Manual) · 9101 (Packer + Kickstart Automated)"]
         DR["Proxmox Backup & DR (vzdump / ZSTD)<br/>QEMU Guest Agent Quiescing · Snapshot & Restore Drills"]
     end
 
@@ -39,10 +40,11 @@ flowchart TB
     %% Encrypted Storage Link
     APP <-->|"Encrypted NFSv4 Mount<br/>(sec=krb5p / krb5.keytab)"| NFSSRV
 
-    %% Automation & IaC Links
+    %% Automation, Image Pipeline & IaC Links
     ANS -.->|"SSH / Idempotent Playbooks"| NFS
     ANS -.->|"SSH / Idempotent Playbooks"| IDM
-    ANS -.->|"Proxmox API (VM Lifecycle)"| Proxmox
+    ANS -.->|"Packer Build (Kickstart :8802)"| TPL
+    ANS -.->|"OpenTofu Clone & Lifecycle"| Proxmox
 
     %% Observability & Logging Links
     POD -->|"Scrape Metrics (:9100)"| AGT1
@@ -56,10 +58,10 @@ flowchart TB
 ## Lab Nodes
 * **Hypervisor:** Proxmox VE (`q35` chipset, OVMF UEFI, VirtIO paravirtualized drivers, `vzdump` ZSTD backups)
 * **Nodes:**
-  * `rocky-lab01.lab.local` — Compute/Application Server, TLS Reverse Proxy, Ansible Control Node, OpenTofu Workstation, Gitea CI/CD Hub, Observability Stack & k3s Node
+  * `rocky-lab01.lab.local` — Compute/Application Server, TLS Reverse Proxy, Ansible Control Node, Packer & OpenTofu Workstation, Gitea CI/CD Hub, Observability Stack & k3s Node
   * `rocky-nfs01.lab.local` — Centralized Kerberized NFSv4 Storage Server
   * `rocky-idm01.lab.local` — FreeIPA (IdM) Domain Controller (LDAP + Kerberos + DNS + Dogtag PKI CA)
-* **Core Focus:** RHCSA/RHCE-aligned systems administration, SELinux enforcement, LVM & Kerberized NFSv4 storage, systemd, rootless Podman, k3s container orchestration, Ansible automation, FreeIPA centralized identity & PKI, Nginx TLS reverse proxy, Prometheus/Grafana observability, Alertmanager incident response, Loki centralized logging, host security monitoring (`auditd`/`Fail2ban`/`AIDE`), backup/disaster recovery, OpenTofu Infrastructure as Code, and Gitea Actions CI/CD.
+* **Core Focus:** RHCSA/RHCE-aligned systems administration, SELinux enforcement, LVM & Kerberized NFSv4 storage, systemd, rootless Podman, k3s container orchestration, Ansible automation, FreeIPA centralized identity & PKI, Nginx TLS reverse proxy, Prometheus/Grafana observability, Alertmanager incident response, Loki centralized logging, host security monitoring (`auditd`/`Fail2ban`/`AIDE`), backup/disaster recovery, Packer golden images, OpenTofu Infrastructure as Code, and Gitea Actions CI/CD.
 
 ## Completed Labs & Skills Matrix
 
@@ -84,7 +86,8 @@ flowchart TB
 | 16 | [Kubernetes Basics (`k3s`)](./16-kubernetes-basics-k3s/) | `k3s`, `kubectl`, `Deployment`, `NodePort`, `k3s-selinux`, `firewalld` | Completed |
 | 17 | [Self-Hosted CI/CD (`Gitea Actions`)](./17-self-hosted-cicd-gitea/) | `gitea`, `act_runner`, `podman.socket`, CI syntax/dry-run pipelines | Completed |
 | 18 | [Internal PKI & Reverse Proxy](./18-reverse-proxy-tls/) | FreeIPA CA (`ipa-getcert`), `certmonger`, Nginx TLS (`:8443`), DNS | Completed |
+| 19 | [Automated Golden Images (`Packer`)](./19-automated-golden-images-packer/) | `packer`, `proxmox-iso`, Kickstart (`ks.cfg`), `cloud-init`, sysprep | Completed |
 
 ## Repository Conventions
-* **`configs/`, Manifests, Workflows, Playbooks & IaC:** Sanitized production configuration files, systemd units, Quadlets, Gitea Actions workflows, Kubernetes YAML manifests, Ansible playbooks, and OpenTofu HCL files directly from lab servers.
+* **`configs/`, Manifests, Workflows, Playbooks & IaC:** Sanitized production configuration files, systemd units, Quadlets, Gitea Actions workflows, Kubernetes YAML manifests, Ansible playbooks, Packer templates, and OpenTofu HCL files directly from lab servers.
 * **`verification-output.txt` & Logs:** Captured command and plan/apply outputs proving service health, persistence, idempotency, recovery validation, and security compliance.
