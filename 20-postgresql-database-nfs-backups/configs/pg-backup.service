@@ -1,0 +1,8 @@
+[Unit]
+Description=Automated PostgreSQL Compressed Backup to Kerberized NFSv4
+After=postgresql.service remote-fs.target
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pg-backup-nfs.sh

@@ -1,0 +1,24 @@
+=== POSTGRESQL & BACKUP TIMER STATUS ===
+active
+inactive
+
+=== ACTIVE PG_HBA AUTHENTICATION RULES ===
+local   all             all                                     peer
+host    all             all             127.0.0.1/32            scram-sha-256
+host    all             all             ::1/128                 scram-sha-256
+local   replication     all                                     peer
+host    replication     all             127.0.0.1/32            ident
+host    replication     all             ::1/128                 ident
+
+=== KERBERIZED NFSv4 BACKUP ARCHIVES (/mnt/nfs-shared/pg-backups) ===
+total 4.0K
+-rw-r--r--. 1 nobody nobody 1.3K Dec  6 01:29 enterprise_db_20261206-012926.sql.gz
+
+=== POST-RESTORE DATABASE VERIFICATION ===
+ id |       hostname        |                  role                   |  ip_address   |          created_at           
+----+-----------------------+-----------------------------------------+---------------+-------------------------------
+  1 | rocky-lab01.lab.local | Compute, Control, CI/CD & Observability | 192.168.1.166 | 2026-12-06 01:25:01.568552+10
+  2 | rocky-nfs01.lab.local | Kerberized NFSv4 Storage Server         | 192.168.1.167 | 2026-12-06 01:25:01.568552+10
+  3 | rocky-idm01.lab.local | FreeIPA Identity, DNS & PKI CA          | 192.168.1.219 | 2026-12-06 01:25:01.568552+10
+(3 rows)
+
