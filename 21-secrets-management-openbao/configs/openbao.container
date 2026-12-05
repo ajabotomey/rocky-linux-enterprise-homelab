@@ -1,0 +1,19 @@
+[Unit]
+Description=OpenBao Enterprise Secrets Management Server
+After=network-online.target
+
+[Container]
+Image=quay.io/openbao/openbao:latest
+ContainerName=openbao
+Exec=server -config=/openbao/config/openbao.hcl
+PublishPort=8200:8200
+Volume=%h/openbao/config:/openbao/config:Z
+Volume=%h/openbao/data:/openbao/file:Z
+
+[Service]
+Restart=always
+MemoryMax=128M
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

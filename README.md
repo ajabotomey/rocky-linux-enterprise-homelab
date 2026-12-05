@@ -1,6 +1,6 @@
 # Enterprise Linux & Proxmox Homelab
 
-A hands-on multi-node infrastructure lab built on **Proxmox VE** using **Rocky Linux**, designed to simulate real-world Enterprise Linux administration, identity management, internal PKI, security hardening, storage architecture, database administration, automation, observability, centralized logging, incident alerting, host intrusion detection, disaster recovery, immutable golden images, Infrastructure as Code, container orchestration, and self-hosted CI/CD.
+A hands-on multi-node infrastructure lab built on **Proxmox VE** using **Rocky Linux**, designed to simulate real-world Enterprise Linux administration, identity management, internal PKI, secrets management, security hardening, storage architecture, database administration, automation, observability, centralized logging, incident alerting, host intrusion detection, disaster recovery, immutable golden images, Infrastructure as Code, container orchestration, and self-hosted CI/CD.
 
 ## Infrastructure Topology
 
@@ -19,11 +19,11 @@ flowchart TB
             AGT2["Node Exporter (:9100) · Promtail<br/>auditd · Fail2ban · AIDE FIM"]
         end
 
-        subgraph LAB["rocky-lab01.lab.local (Compute, Database, Control & Observability)"]
+        subgraph LAB["rocky-lab01.lab.local (Compute, Database, Secrets, Control & Observability)"]
             APP["Apache HTTPD (:80) · SELinux Enforcing<br/>LVM/XFS Pool (/mnt/appdata)<br/>Cockpit (:9090) & Systemd Timers"]
             DB["PostgreSQL (:5432 · SCRAM-SHA-256)<br/>enterprise_db · Automated pg_dump Timer"]
             PROXY["Nginx TLS Reverse Proxy (:8443)<br/>FreeIPA-Signed X.509 Certs (certmonger)<br/>grafana.lab.local · git.lab.local"]
-            POD["Rootless Podman Quadlets<br/>Nginx (:8080) · Prometheus (:9091) · Alertmanager (:9093)<br/>Grafana (:3000) · Loki (:3100) · Gitea (:3030/:2222)"]
+            POD["Rootless Podman Quadlets<br/>Nginx (:8080) · Prometheus (:9091) · Alertmanager (:9093)<br/>Grafana (:3000) · Loki (:3100) · Gitea (:3030/:2222) · OpenBao (:8200)"]
             K3S["k3s Kubernetes (:6443)<br/>enterprise-app Deployment (NodePort :30080)"]
             ANS["Ansible Control Node · Gitea Actions Runner<br/>Packer Image Builder · OpenTofu IaC Engine"]
             AGT1["Node Exporter (:9100) · Promtail<br/>auditd · Fail2ban · AIDE FIM"]
@@ -47,6 +47,7 @@ flowchart TB
     ANS -.->|"SSH / Idempotent Playbooks"| IDM
     ANS -.->|"Packer Build (Kickstart :8802)"| TPL
     ANS -.->|"OpenTofu Clone & Lifecycle"| Proxmox
+    ANS -.->|"KV v2 Secrets API (:8200)"| POD
 
     %% Observability & Logging Links
     POD -->|"Scrape Metrics (:9100)"| AGT1
@@ -60,10 +61,10 @@ flowchart TB
 ## Lab Nodes
 * **Hypervisor:** Proxmox VE (`q35` chipset, OVMF UEFI, VirtIO paravirtualized drivers, `vzdump` ZSTD backups)
 * **Nodes:**
-  * `rocky-lab01.lab.local` — Compute/Application Server, PostgreSQL Database Host, TLS Reverse Proxy, Ansible Control Node, Packer & OpenTofu Workstation, Gitea CI/CD Hub, Observability Stack & k3s Node
+  * `rocky-lab01.lab.local` — Compute/Application Server, PostgreSQL Database Host, OpenBao Secrets Vault, TLS Reverse Proxy, Ansible Control Node, Packer & OpenTofu Workstation, Gitea CI/CD Hub, Observability Stack & k3s Node
   * `rocky-nfs01.lab.local` — Centralized Kerberized NFSv4 Storage & Backup Server
   * `rocky-idm01.lab.local` — FreeIPA (IdM) Domain Controller (LDAP + Kerberos + DNS + Dogtag PKI CA)
-* **Core Focus:** RHCSA/RHCE-aligned systems administration, SELinux enforcement, LVM & Kerberized NFSv4 storage, PostgreSQL administration & DR, systemd, rootless Podman, k3s container orchestration, Ansible automation, FreeIPA centralized identity & PKI, Nginx TLS reverse proxy, Prometheus/Grafana observability, Alertmanager incident response, Loki centralized logging, host security monitoring (`auditd`/`Fail2ban`/`AIDE`), Proxmox backup/DR, Packer golden images, OpenTofu Infrastructure as Code, and Gitea Actions CI/CD.
+* **Core Focus:** RHCSA/RHCE-aligned systems administration, SELinux enforcement, LVM & Kerberized NFSv4 storage, PostgreSQL administration & DR, OpenBao secrets management, systemd, rootless Podman, k3s container orchestration, Ansible automation, FreeIPA centralized identity & PKI, Nginx TLS reverse proxy, Prometheus/Grafana observability, Alertmanager incident response, Loki centralized logging, host security monitoring (`auditd`/`Fail2ban`/`AIDE`), Proxmox backup/DR, Packer golden images, OpenTofu Infrastructure as Code, and Gitea Actions CI/CD.
 
 ## Completed Labs & Skills Matrix
 
@@ -90,6 +91,7 @@ flowchart TB
 | 18 | [Internal PKI & Reverse Proxy](./18-reverse-proxy-tls/) | FreeIPA CA (`ipa-getcert`), `certmonger`, Nginx TLS (`:8443`), DNS | Completed |
 | 19 | [Automated Golden Images (`Packer`)](./19-automated-golden-images-packer/) | `packer`, `proxmox-iso`, Kickstart (`ks.cfg`), `cloud-init`, sysprep | Completed |
 | 20 | [PostgreSQL & NFS Backups](./20-postgresql-database-nfs-backups/) | `postgresql`, `scram-sha-256`, `pg_dump`, `pg_restore`, `systemd` timer | Completed |
+| 21 | [Secrets Management (`OpenBao`)](./21-secrets-management-openbao/) | `openbao`, Raft storage, KV v2, HCL policies, scoped API tokens | Completed |
 
 ## Repository Conventions
 * **`configs/`, Manifests, Workflows, Playbooks & IaC:** Sanitized production configuration files, systemd units, Quadlets, Gitea Actions workflows, Kubernetes YAML manifests, Ansible playbooks, Packer templates, and OpenTofu HCL files directly from lab servers.

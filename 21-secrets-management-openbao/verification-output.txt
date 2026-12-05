@@ -1,0 +1,40 @@
+=== OPENBAO SYSTEMD USER SERVICE ===
+active
+
+=== OPENBAO SEAL & RAFT STATUS ===
+Key                     Value
+---                     -----
+Seal Type               shamir
+Initialized             true
+Sealed                  false
+Total Shares            1
+Threshold               1
+Version                 2.7.3
+Commit Date             2026-11-19T20:06:41Z
+Storage Type            raft
+Cluster Name            vault-cluster-313d2f73
+Cluster ID              77b6cafb-cdda-7b1e-98d7-d0a7aaddecb4
+HA Enabled              true
+HA Cluster              https://127.0.0.1:8201
+HA Mode                 active
+Active Since            2026-12-05T15:47:42.806822308Z
+Raft Committed Index    52
+Raft Applied Index      52
+
+=== ENABLED SECRETS ENGINES & POLICIES ===
+Path          Type         Accessor              Description
+----          ----         --------              -----------
+cubbyhole/    cubbyhole    cubbyhole_909e133e    per-token private secret storage
+identity/     identity     identity_0a31ac2b     identity store
+secret/       kv           kv_46256c88           n/a
+sys/          system       system_85e181c4       system endpoints used for control, policy and debugging
+path "secret/data/homelab/*" {
+  capabilities = ["read"]
+}
+
+=== LEAST-PRIVILEGE API ENFORCEMENT (READ vs WRITE) ===
+Scoped read HTTP status: 200
+Unauthorized write HTTP status: 403
+
+=== FIREWALLD PORTS (rocky-lab01) ===
+2222/tcp 3000/tcp 3030/tcp 3100/tcp 6643/tcp 8080/tcp 8200/tcp 8443/tcp 8802/tcp 9091/tcp 9093/tcp 9100/tcp 10250/tcp 30080/tcp
