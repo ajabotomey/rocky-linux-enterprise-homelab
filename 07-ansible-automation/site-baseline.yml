@@ -1,0 +1,61 @@
+---
+- name: Enterprise Linux Fleet Baseline & Security Hardening
+  hosts: enterprise_fleet
+  become: true
+
+  vars:
+    ops_user: ansible-ops
+
+  tasks:
+    - name: Ensure baseline administration and NTP packages are installed
+      ansible.builtin.dnf:
+        name:
+          - tmux
+          - vim-enhanced
+          - chrony
+        state: present
+
+    - name: Ensure chronyd NTP service is enabled and running
+      ansible.builtin.service:
+        name: chronyd
+        state: started
+        enabled: true
+
+    - name: Create dedicated operations admin user
+      ansible.builtin.user:
+        name: "{{ ops_user }}"
+        groups: wheel
+        append: true
+        shell: /bin/bash
+        create_home: true
+        state: present
+
+    - name: Deploy authorized SSH key for operations admin
+      ansible.posix.authorized_key:
+        user: "{{ ops_user }}"
+        state: present
+        key: "{{ lookup('file', 'files/automation_admin.pub') }}"
+
+    - name: Configure validated passwordless sudo drop-in for operations admin
+      ansible.builtin.copy:
+        dest: "/etc/sudoers.d/{{ ops_user }}"
+        content: "{{ ops_user }} ALL=(ALL) NOPASSWD: ALL\n"
+        owner: root
+        group: root
+        mode: "0440"
+        validate: "/usr/sbin/visudo -cf %s"
+
+    - name: Harden SSH daemon by disabling direct root login
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: '^#?PermitRootLogin\s+'
+        line: 'PermitRootLogin no'
+        state: present
+        validate: '/usr/sbin/sshd -t -f %s'
+      notify: Reload sshd
+
+  handlers:
+    - name: Reload sshd
+      ansible.builtin.service:
+        name: sshd
+        state: reloaded

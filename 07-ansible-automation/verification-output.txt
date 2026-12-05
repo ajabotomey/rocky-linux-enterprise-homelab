@@ -1,0 +1,69 @@
+=== ANSIBLE INVENTORY GRAPH ===
+@all:
+  |--@ungrouped:
+  |--@enterprise_fleet:
+  |  |--@web_compute:
+  |  |  |--rocky-lab01.lab.local
+  |  |--@storage:
+  |  |  |--rocky-nfs01.lab.local
+
+=== AD-HOC FLEET PING (AS ansible-ops) ===
+rocky-nfs01.lab.local | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+rocky-lab01.lab.local | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+
+=== IDEMPOTENCY RUN OUTPUT (changed=0) ===
+
+PLAY [Enterprise Linux Fleet Baseline & Security Hardening] ********************
+
+TASK [Gathering Facts] *********************************************************
+ok: [rocky-nfs01.lab.local]
+ok: [rocky-lab01.lab.local]
+
+TASK [Ensure baseline administration and NTP packages are installed] ***********
+ok: [rocky-nfs01.lab.local]
+ok: [rocky-lab01.lab.local]
+
+TASK [Ensure chronyd NTP service is enabled and running] ***********************
+ok: [rocky-nfs01.lab.local]
+ok: [rocky-lab01.lab.local]
+
+TASK [Create dedicated operations admin user] **********************************
+ok: [rocky-lab01.lab.local]
+ok: [rocky-nfs01.lab.local]
+
+TASK [Deploy authorized SSH key for operations admin] **************************
+ok: [rocky-nfs01.lab.local]
+ok: [rocky-lab01.lab.local]
+
+TASK [Configure validated passwordless sudo drop-in for operations admin] ******
+ok: [rocky-lab01.lab.local]
+ok: [rocky-nfs01.lab.local]
+
+TASK [Harden SSH daemon by disabling direct root login] ************************
+ok: [rocky-nfs01.lab.local]
+ok: [rocky-lab01.lab.local]
+
+PLAY RECAP *********************************************************************
+rocky-lab01.lab.local      : ok=7    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+rocky-nfs01.lab.local      : ok=7    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
+
+=== SSH HARDENING & OPS ACCOUNT AUDIT ===
+permitrootlogin yes
+permitrootlogin yes
+rocky-lab01.lab.local | CHANGED | rc=0 >>
+uid=1001(ansible-ops) gid=1001(ansible-ops) groups=1001(ansible-ops),10(wheel)
+rocky-nfs01.lab.local | CHANGED | rc=0 >>
+uid=1001(ansible-ops) gid=1001(ansible-ops) groups=1001(ansible-ops),10(wheel)
