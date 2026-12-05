@@ -1,11 +1,11 @@
 # Enterprise Linux & Proxmox Homelab
 
-A hands-on infrastructure lab built on **Proxmox VE** using **Rocky Linux**, designed to simulate real-world Enterprise Linux administration, security hardening, storage management, and automation.
+A hands-on multi-node infrastructure lab built on **Proxmox VE** using **Rocky Linux**, designed to simulate real-world Enterprise Linux administration, security hardening, storage management, and automation.
 
 ## Lab Architecture
 * **Hypervisor:** Proxmox VE (`q35` chipset, OVMF UEFI, VirtIO paravirtualized drivers)
-* **Base OS:** Rocky Linux (cloned from a sysprepped golden template with `qemu-guest-agent`)
-* **Core Focus:** RHCSA-aligned systems administration, SELinux enforcement, LVM storage, systemd, and multi-node enterprise services.
+* **Nodes:** `rocky-lab01` (Application/Compute & Control Node), `rocky-nfs01` (Centralized Storage Server)
+* **Core Focus:** RHCSA-aligned systems administration, SELinux enforcement, LVM & NFSv4 storage, systemd, containers, and automation.
 
 ## Completed Labs & Skills Matrix
 
@@ -17,6 +17,8 @@ A hands-on infrastructure lab built on **Proxmox VE** using **Rocky Linux**, des
 | 03 | [LVM Storage & Live Expansion](./03-lvm-xfs-storage/) | `pvcreate`, `vgcreate`, `lvcreate`, `lvextend -r`, XFS | Completed |
 | 04 | [Custom Systemd Units & Cockpit](./04-systemd-cockpit/) | `systemctl`, `journalctl`, `.service` & `.timer` units, Cockpit | Completed |
 | 05 | [Rootless Containers (Podman)](./05-rootless-podman-quadlets/) | `podman`, `loginctl enable-linger`, container systemd quadlets | Completed |
+| 06 | [Multi-Node NFSv4 Storage](./06-multinode-nfs-storage/) | `nfs-server`, `/etc/exports`, `exportfs`, `nfs4`, `_netdev` | Completed |
+| 07 | Ansible Fleet Automation | `ansible`, inventories, playbooks, SSH key distribution | Planned |
 
 ## Repository Conventions
 * **`configs/`**: Sanitized production configuration files directly from lab servers.
