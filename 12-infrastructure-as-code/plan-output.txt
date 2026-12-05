@@ -1,3 +1,8 @@
+[0m[1mvar.pve_api_token[0m
+  Proxmox VE API token in user@realm!tokenid=secret format
+
+  [1mEnter a value:[0m [0m
+
 
 OpenTofu used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
@@ -62,5 +67,7 @@ OpenTofu will perform the following actions:
 [0m[90m
 ─────────────────────────────────────────────────────────────────────────────[0m
 
-Note: You didn't use the -out option to save this plan, so OpenTofu can't
-guarantee to take exactly these actions if you run "tofu apply" now.
+Saved the plan to: tfplan
+
+To perform exactly these actions, run the following command to apply:
+    tofu apply "tfplan"

@@ -67,3 +67,26 @@ resource "proxmox_virtual_environment_vm" "rocky_iac_test" {
         vm_id   = 9000
     }
 }
+
+agent: enabled=1,fstrim_cloned_disks=0,type=virtio
+bios: ovmf
+boot: order=scsi0;ide2;net0
+cores: 2
+cpu: host
+efidisk0: local-lvm:vm-9200-disk-0,efitype=4m,size=4M
+ide2: none,media=cdrom
+machine: q35
+memory: 2048
+meta: creation-qemu=11.1.3,ctime=1796393391,rtime=1796488621721,uid=mvngt6lolyi7cdtxp4un
+name: rocky-iac-test
+net0: virtio=BC:24:11:85:EB:89,bridge=vmbr0,firewall=1
+numa: 0
+onboot: 1
+ostype: l26
+scsi0: local-lvm:vm-9200-disk-1,iothread=1,size=32G
+scsihw: virtio-scsi-single
+smbios1: uuid=177e2ae2-f883-4134-bc6a-27c907695fb2
+sockets: 1
+vmgenid: 6938dff0-2f7d-4a5e-a494-43927242ee07
+
+status: stopped
