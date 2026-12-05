@@ -1,0 +1,111 @@
+---
+- name: Deploy Grafana Promtail Log Shipper Across Enterprise Fleet
+  hosts: enterprise_fleet
+  become: true
+
+  vars:
+    promtail_version: "3.3.2"
+    gh_host: "https://github.com"
+    gh_org: "grafana"
+    gh_repo: "loki"
+    gh_rel: "releases/download"
+    loki_host: "rocky-lab01.lab.local"
+    loki_port: "3100"
+    loki_path: "loki/api/v1/push"
+
+  tasks:
+    - name: Ensure unzip package is installed for extracting Promtail release
+      ansible.builtin.dnf:
+        name: unzip
+        state: present
+
+    - name: Download and extract promtail binary
+      ansible.builtin.unarchive:
+        src: "{{ gh_host }}/{{ gh_org }}/{{ gh_repo }}/{{ gh_rel }}/v{{ promtail_version }}/promtail-linux-amd64.zip"
+        dest: /tmp
+        remote_src: true
+        creates: /tmp/promtail-linux-amd64
+
+    - name: Install promtail binary to /usr/local/bin
+      ansible.builtin.copy:
+        src: /tmp/promtail-linux-amd64
+        dest: /usr/local/bin/promtail
+        owner: root
+        group: root
+        mode: "0755"
+        remote_src: true
+      notify: Restart promtail
+
+    - name: Create /etc/promtail configuration directory
+      ansible.builtin.file:
+        path: /etc/promtail
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Configure promtail to ship systemd journal logs to Loki
+      ansible.builtin.copy:
+        dest: /etc/promtail/promtail-config.yml
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          server:
+            http_listen_port: 9080
+            grpc_listen_port: 0
+
+          positions:
+            filename: /var/lib/promtail-positions.yaml
+
+          clients:
+            - url: http://{{ loki_host }}:{{ loki_port }}/{{ loki_path }}
+
+          scrape_configs:
+            - job_name: systemd-journal
+              journal:
+                max_age: 12h
+                labels:
+                  job: systemd-journal
+                  host: {{ inventory_hostname }}
+              relabel_configs:
+                - source_labels: ['__journal__systemd_unit']
+                  target_label: 'unit'
+                - source_labels: ['__journal_priority_keyword']
+                  target_label: 'level'
+      notify: Restart promtail
+
+    - name: Configure promtail systemd service unit
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/promtail.service
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Grafana Promtail Log Agent
+          Wants=network-online.target
+          After=network-online.target
+
+          [Service]
+          User=root
+          Type=simple
+          ExecStart=/usr/local/bin/promtail -config.file=/etc/promtail/promtail-config.yml
+          Restart=always
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Restart promtail
+
+    - name: Enable and start promtail service
+      ansible.builtin.systemd:
+        name: promtail
+        daemon_reload: true
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Restart promtail
+      ansible.builtin.systemd:
+        name: promtail
+        state: restarted

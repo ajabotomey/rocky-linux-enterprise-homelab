@@ -1,0 +1,19 @@
+=== LOKI SYSTEMD USER SERVICE & READY CHECK (rocky-lab01) ===
+active
+ready
+
+
+=== PROMTAIL SERVICE STATUS (ALL NODES) ===
+rocky-nfs01.lab.local | CHANGED | rc=0 >>
+active
+rocky-idm01.lab.local | CHANGED | rc=0 >>
+active
+rocky-lab01.lab.local | CHANGED | rc=0 >>
+active
+
+=== LOKI INDEXED HOST LABELS ===
+{"status":"success","data":["rocky-idm01.lab.local","rocky-lab01.lab.local","rocky-nfs01.lab.local"]}
+
+
+=== FIREWALLD PORTS (rocky-lab01) ===
+3000/tcp 3100/tcp 8080/tcp 9091/tcp 9100/tcp

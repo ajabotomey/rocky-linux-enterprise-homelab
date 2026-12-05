@@ -1,0 +1,18 @@
+[Unit]
+Description=Grafana Loki Log Aggregation Server
+After=network-online.target
+
+[Container]
+Image=docker.io/grafana/loki:latest
+ContainerName=loki
+Network=host
+Volume=%h/observability/loki/config:/etc/loki:ro,Z
+Volume=%h/observability/loki/data:/loki:Z
+Exec=-config.file=/etc/loki/loki-config.yml
+
+[Service]
+Restart=always
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target
