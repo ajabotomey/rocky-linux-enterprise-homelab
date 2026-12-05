@@ -1,0 +1,32 @@
+=== REVERSE PROXY SYSTEMD USER SERVICE ===
+active
+
+=== CERTMONGER MANAGED CERTIFICATES (FREEIPA CA) ===
+Request ID '20261205141800':
+	status: MONITORING
+	subject: CN=grafana.lab.local,O=LAB.LOCAL
+	dns: grafana.lab.local
+Request ID '20261205141806':
+	status: MONITORING
+	subject: CN=git.lab.local,O=LAB.LOCAL
+	dns: git.lab.local
+
+=== LIVE TLS CERTIFICATE CHAIN VERIFICATION ===
+subject=O=LAB.LOCAL, CN=grafana.lab.local
+issuer=O=LAB.LOCAL, CN=Certificate Authority
+notBefore=Dec  5 14:18:00 2026 GMT
+notAfter=Dec  5 14:18:00 2028 GMT
+subject=O=LAB.LOCAL, CN=git.lab.local
+issuer=O=LAB.LOCAL, CN=Certificate Authority
+notBefore=Dec  5 14:18:06 2026 GMT
+notAfter=Dec  5 14:18:06 2028 GMT
+
+=== TRUSTED HTTPS ENDPOINT RESPONSES (NO -k FLAG) ===
+HTTP/1.1 302 Found
+Server: nginx/1.31.10
+Date: Sat, 05 Dec 2026 14:22:15 GMT
+HTTP/1.1 200 OK
+Server: nginx/1.31.10
+Date: Sat, 05 Dec 2026 14:22:15 GMT
+=== FIREWALLD PORTS (rocky-lab01) ===
+2222/tcp 3000/tcp 3030/tcp 3100/tcp 6643/tcp 8080/tcp 8443/tcp 9091/tcp 9093/tcp 9100/tcp 10250/tcp 30080/tcp

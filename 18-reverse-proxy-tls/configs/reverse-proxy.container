@@ -1,0 +1,17 @@
+[Unit]
+Description=Nginx Internal TLS Reverse Proxy
+After=network-online.target grafana.service gitea.service
+
+[Container]
+Image=docker.io/library/nginx:alpine
+ContainerName=reverse-proxy
+Network=host
+Volume=%h/reverse-proxy/conf.d:/etc/nginx/conf.d:ro,Z
+Volume=%h/reverse-proxy/certs:/etc/nginx/certs:ro,Z
+
+[Service]
+Restart=always
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target
