@@ -1,0 +1,21 @@
+=== FREEIPA NFS SERVICE PRINCIPALS ===
+  Principal name: nfs/rocky-lab01.lab.local@LAB.LOCAL
+  Keytab: True
+  Principal name: nfs/rocky-nfs01.lab.local@LAB.LOCAL
+  Keytab: True
+
+=== CLIENT KEYTAB ENTRIES (rocky-lab01) ===
+   1 nfs/rocky-lab01.lab.local@LAB.LOCAL
+   1 nfs/rocky-lab01.lab.local@LAB.LOCAL
+   1 nfs/rocky-lab01.lab.local@LAB.LOCAL
+   1 nfs/rocky-lab01.lab.local@LAB.LOCAL
+
+=== SERVER EXPORTS (rocky-nfs01) ===
+/srv/nfs/shared
+		rocky-lab01.lab.local(sync,wdelay,hide,no_subtree_check,sec=krb5p,rw,secure,root_squash,no_all_squash)
+
+=== ACTIVE SEC=KRB5P MOUNT (rocky-lab01) ===
+rocky-nfs01.lab.local:/srv/nfs/shared on /mnt/nfs-shared type nfs4 (rw,relatime,vers=4.2,rsize=262144,wsize=262144,namlen=255,hard,fatal_neterrors=none,proto=tcp,timeo=600,retrans=2,sec=krb5p,clientaddr=192.168.1.166,local_lock=none,addr=192.168.1.41,_netdev)
+
+=== ENCRYPTED WRITE VERIFICATION ===
+Encrypted over Kerberos krb5p by aj at Sat 05 Dec 2026 03:06:57 UTC

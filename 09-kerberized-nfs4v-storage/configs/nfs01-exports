@@ -1,0 +1,1 @@
+/srv/nfs/shared  rocky-lab01.lab.local(rw,sync,no_subtree_check,sec=krb5p)
