@@ -2,7 +2,49 @@
 
 A hands-on multi-node infrastructure lab built on **Proxmox VE** using **Rocky Linux**, designed to simulate real-world Enterprise Linux administration, identity management, security hardening, storage architecture, automation, and observability.
 
-## Lab Architecture
+## Infrastructure Topology
+
+```mermaid
+flowchart TB
+    subgraph Proxmox["Proxmox VE Hypervisor (q35 / OVMF UEFI / VirtIO)"]
+        direction TB
+
+        subgraph IDM["rocky-idm01.lab.local (Identity & DNS)"]
+            IPA["FreeIPA Domain Controller<br/>LDAP · Kerberos KDC · BIND DNS · PKI<br/>Realm: LAB.LOCAL"]
+            NE3["Node Exporter (:9100)"]
+        end
+
+        subgraph NFS["rocky-nfs01.lab.local (Storage Server)"]
+            NFSSRV["Kerberized NFSv4 Server<br/>/srv/nfs/shared (sec=krb5p)"]
+            NE2["Node Exporter (:9100)"]
+        end
+
+        subgraph LAB["rocky-lab01.lab.local (Compute, Control & Observability)"]
+            APP["Apache HTTPD (:80) · SELinux Enforcing<br/>LVM/XFS Pool (/mnt/appdata)<br/>Cockpit (:9090) & Systemd Timers"]
+            POD["Rootless Podman Quadlets<br/>Nginx (:8080) · Prometheus (:9091) · Grafana (:3000)"]
+            ANS["Ansible Control Node<br/>(ansible-core + SSH Fleet Automation)"]
+            NE1["Node Exporter (:9100)"]
+        end
+    end
+
+    %% Identity & Kerberos Links
+    LAB <-->|"SSSD · Kerberos SSO · DNS"| IPA
+    NFS <-->|"SSSD · Kerberos SSO · DNS"| IPA
+
+    %% Encrypted Storage Link
+    APP <-->|"Encrypted NFSv4 Mount<br/>(sec=krb5p / krb5.keytab)"| NFSSRV
+
+    %% Automation Links
+    ANS -.->|"SSH / Idempotent Playbooks"| NFS
+    ANS -.->|"SSH / Idempotent Playbooks"| IDM
+
+    %% Observability Links
+    POD -->|"Scrape Metrics (:9100)"| NE1
+    POD -->|"Scrape Metrics (:9100)"| NE2
+    POD -->|"Scrape Metrics (:9100)"| NE3
+```
+
+## Lab Nodes
 * **Hypervisor:** Proxmox VE (`q35` chipset, OVMF UEFI, VirtIO paravirtualized drivers)
 * **Nodes:**
   * `rocky-lab01.lab.local` — Compute/Application Server, Ansible Control Node & Observability Hub
