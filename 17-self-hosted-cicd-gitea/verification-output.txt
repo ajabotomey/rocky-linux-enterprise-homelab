@@ -1,0 +1,32 @@
+=== GITEA & ACT_RUNNER SYSTEMD USER SERVICES ===
+active
+active
+
+=== GITEA HTTP HEALTH CHECK (:3030) ===
+{
+  "status": "pass",
+  "description": "Gitea: Git with a cup of tea",
+  "checks": {
+    "cache:ping": [
+      {
+        "status": "pass",
+        "time": "2026-12-05T09:39:24Z"
+      }
+    ],
+    "database:ping": [
+      {
+        "status": "pass",
+        "time": "2026-12-05T09:39:24Z"
+      }
+    ]
+  }
+}
+
+=== GIT REMOTES ===
+gitea	http://localhost:3030/aj/enterprise-homelab-ci.git (fetch)
+gitea	http://localhost:3030/aj/enterprise-homelab-ci.git (push)
+origin	git@github.com:ajabotomey/rocky-linux-enterprise-homelab.git (fetch)
+origin	git@github.com:ajabotomey/rocky-linux-enterprise-homelab.git (push)
+
+=== FIREWALLD PORTS (rocky-lab01) ===
+2222/tcp 3000/tcp 3030/tcp 3100/tcp 6643/tcp 8080/tcp 9091/tcp 9093/tcp 9100/tcp 10250/tcp 30080/tcp
