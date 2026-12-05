@@ -1,8 +1,8 @@
 === ROOTLESS OBSERVABILITY CONTAINERS ===
 NAMES       IMAGE                                 STATUS
 web-portal  docker.io/library/nginx:alpine        Up 3 hours
-prometheus  docker.io/prom/prometheus:latest      Up 17 minutes
-grafana     docker.io/grafana/grafana-oss:latest  Up 5 minutes
+grafana     docker.io/grafana/grafana-oss:latest  Up 8 minutes
+prometheus  docker.io/prom/prometheus:latest      Up 19 seconds
 
 === SYSTEMD USER QUADLET SERVICES ===
 active
@@ -18,9 +18,9 @@ active
 "scrapeUrl":"http://rocky-idm01.lab.local:9100/metrics"
 "lastError":""
 "health":"up"
-"scrapeUrl":"http://localhost:9090/metrics"
-"lastError":"received unsupported Content-Type \"text/html\" and no fallback_scrape_protocol specified for target"
-"health":"down"
+"scrapeUrl":"http://localhost:9091/metrics"
+"lastError":""
+"health":"up"
 
 === FIREWALLD PORTS (rocky-lab01) ===
 3000/tcp 8080/tcp 9091/tcp 9100/tcp
