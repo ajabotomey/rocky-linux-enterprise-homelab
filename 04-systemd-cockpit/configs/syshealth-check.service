@@ -1,0 +1,10 @@
+[Unit]
+Description=Enterprise System Health and Storage Check
+After=network.target local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/syshealth-check.sh
+User=root
+ProtectHome=yes
+NoNewPriveleges=yes

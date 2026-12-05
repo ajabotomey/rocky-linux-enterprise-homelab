@@ -1,0 +1,33 @@
+=== ACTIVE SYSTEMD TIMER ===
+NEXT                             LEFT LAST                          PASSED UNIT                  ACTIVATES
+Sat 2026-12-05 10:38:23 AEST 4min 43s Sat 2026-12-05 10:33:23 AEST 16s ago syshealth-check.timer syshealth-check.service
+
+1 timers listed.
+Pass --all to see loaded but inactive timers, too.
+
+=== SERVICE STATUS ===
+○ syshealth-check.service - Enterprise System Health and Storage Check
+     Loaded: loaded (/etc/systemd/system/syshealth-check.service; static)
+     Active: inactive (dead) since Sat 2026-12-05 10:33:23 AEST; 16s ago
+ Invocation: b176a75610924b07bb0d8d723ccf17dc
+TriggeredBy: ● syshealth-check.timer
+    Process: 7993 ExecStart=/usr/local/sbin/syshealth-check.sh (code=exited, status=0/SUCCESS)
+   Main PID: 7993 (code=exited, status=0/SUCCESS)
+   Mem peak: 2.7M
+        CPU: 26ms
+
+Dec 05 10:33:23 customer.brseaus1.isp.starlink.com systemd[1]: Starting syshealth-check.service - Enterprise System Health and Storage Check...
+Dec 05 10:33:23 customer.brseaus1.isp.starlink.com syshealth-check[7999]: [2026-12-05T00:33:23Z] HealthCheck OK | /mnt/appdata usage: 12% | httpd: active
+Dec 05 10:33:23 customer.brseaus1.isp.starlink.com systemd[1]: syshealth-check.service: Deactivated successfully.
+Dec 05 10:33:23 customer.brseaus1.isp.starlink.com systemd[1]: Finished syshealth-check.service - Enterprise System Health and Storage Check.
+
+=== JOURNALD LOGS ===
+Dec 05 10:29:52 customer.brseaus1.isp.starlink.com systemd[1]: /etc/systemd/system/syshealth-check.service:10: Unknown key 'NoNewPriveleges' in section [Service], ignoring.
+Dec 05 10:33:23 customer.brseaus1.isp.starlink.com systemd[1]: Starting syshealth-check.service - Enterprise System Health and Storage Check...
+Dec 05 10:33:23 customer.brseaus1.isp.starlink.com syshealth-check[7999]: [2026-12-05T00:33:23Z] HealthCheck OK | /mnt/appdata usage: 12% | httpd: active
+Dec 05 10:33:23 customer.brseaus1.isp.starlink.com systemd[1]: syshealth-check.service: Deactivated successfully.
+Dec 05 10:33:23 customer.brseaus1.isp.starlink.com systemd[1]: Finished syshealth-check.service - Enterprise System Health and Storage Check.
+
+=== COCKPIT SOCKET & FIREWALL ===
+active
+cockpit dhcpv6-client http ssh
