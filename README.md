@@ -1,6 +1,6 @@
 # Enterprise Linux & Proxmox Homelab
 
-A hands-on multi-node infrastructure lab built on **Proxmox VE** using **Rocky Linux**, designed to simulate real-world Enterprise Linux administration, identity management, security hardening, storage architecture, automation, and observability.
+A hands-on multi-node infrastructure lab built on **Proxmox VE** using **Rocky Linux**, designed to simulate real-world Enterprise Linux administration, identity management, security hardening, storage architecture, automation, observability, and disaster recovery.
 
 ## Infrastructure Topology
 
@@ -25,6 +25,8 @@ flowchart TB
             ANS["Ansible Control Node<br/>(ansible-core + SSH Fleet Automation)"]
             NE1["Node Exporter (:9100)"]
         end
+
+        DR["Proxmox Backup & DR (vzdump / ZSTD)<br/>QEMU Guest Agent Quiescing · Snapshot & Restore Drills"]
     end
 
     %% Identity & Kerberos Links
@@ -45,12 +47,12 @@ flowchart TB
 ```
 
 ## Lab Nodes
-* **Hypervisor:** Proxmox VE (`q35` chipset, OVMF UEFI, VirtIO paravirtualized drivers)
+* **Hypervisor:** Proxmox VE (`q35` chipset, OVMF UEFI, VirtIO paravirtualized drivers, `vzdump` ZSTD backups)
 * **Nodes:**
   * `rocky-lab01.lab.local` — Compute/Application Server, Ansible Control Node & Observability Hub
   * `rocky-nfs01.lab.local` — Centralized Kerberized NFSv4 Storage Server
   * `rocky-idm01.lab.local` — FreeIPA (IdM) Domain Controller (LDAP + Kerberos + DNS)
-* **Core Focus:** RHCSA/RHCE-aligned systems administration, SELinux enforcement, LVM & Kerberized NFSv4 storage, systemd, rootless Podman, Ansible automation, FreeIPA centralized identity, and Prometheus/Grafana observability.
+* **Core Focus:** RHCSA/RHCE-aligned systems administration, SELinux enforcement, LVM & Kerberized NFSv4 storage, systemd, rootless Podman, Ansible automation, FreeIPA centralized identity, Prometheus/Grafana observability, and backup/disaster recovery.
 
 ## Completed Labs & Skills Matrix
 
@@ -67,7 +69,8 @@ flowchart TB
 | 08 | [Centralized Identity (FreeIPA)](./08-freeipa-centralized-identity/) | `ipa-server-install`, `sssd`, Kerberos (`kinit`), LDAP, HBAC/Sudo | Completed |
 | 09 | [Kerberized NFSv4 (`sec=krb5p`)](./09-kerberized-nfsv4-storage/) | `ipa-getkeytab`, `krb5.keytab`, `sec=krb5p`, encrypted NFSv4 | Completed |
 | 10 | [Central Observability](./10-central-observability-prometheus-grafana/) | `prometheus`, `grafana`, `node_exporter`, Ansible, Podman Quadlets | Completed |
+| 11 | [Backup & Disaster Recovery](./11-proxmox-backup-disaster-recovery/) | Proxmox `vzdump`, `zstd`, `qemu-guest-agent`, snapshot/restore drills | Completed |
 
 ## Repository Conventions
 * **`configs/` & Playbooks:** Sanitized production configuration files, systemd units, Quadlets, and Ansible playbooks directly from lab servers.
-* **`verification-output.txt`**: Captured command outputs proving service health, persistence, idempotency, and security compliance.
+* **`verification-output.txt`**: Captured command outputs proving service health, persistence, idempotency, recovery validation, and security compliance.

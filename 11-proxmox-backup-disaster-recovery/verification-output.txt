@@ -1,0 +1,25 @@
+=== QEMU GUEST AGENT STATUS (ALL NODES) ===
+rocky-nfs01.lab.local | CHANGED | rc=0 >>
+active
+rocky-idm01.lab.local | CHANGED | rc=0 >>
+active
+rocky-lab01.lab.local | CHANGED | rc=0 >>
+active
+
+=== POST-ROLLBACK SERVICE & MOUNT HEALTH (rocky-lab01) ===
+active
+active
+<h1>Enterprise Web App - Served by Rocky Linux (SELinux Enforcing)</h1>
+Filesystem                            Type  Size  Used Avail Use% Mounted on
+/dev/mapper/vg_appdata-lv_data        xfs   9.0G  208M  8.8G   3% /mnt/appdata
+rocky-nfs01.lab.local:/srv/nfs/shared nfs4   27G  2.7G   24G  11% /mnt/nfs-shared
+
+=== PROMETHEUS FLEET SCRAPE HEALTH ===
+"scrapeUrl":"http://rocky-lab01.lab.local:9100/metrics"
+"health":"up"
+"scrapeUrl":"http://rocky-nfs01.lab.local:9100/metrics"
+"health":"up"
+"scrapeUrl":"http://rocky-idm01.lab.local:9100/metrics"
+"health":"up"
+"scrapeUrl":"http://localhost:9091/metrics"
+"health":"up"
