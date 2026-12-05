@@ -1,0 +1,22 @@
+[Unit]
+Description=Gitea Self-Hosted Git & CI/CD Server
+After=network-online.target
+
+[Container]
+Image=docker.io/gitea/gitea:latest-rootless
+ContainerName=gitea
+PublishPort=3030:3000
+PublishPort=2222:2222
+Volume=%h/cicd/gitea/data:/var/lib/gitea:Z
+Volume=%h/cicd/gitea/config:/etc/gitea:Z
+Environment=GITEA__server__HTTP_PORT=3000
+Environment=GITEA__server__SSH_PORT=2222
+Environment=GITEA__server__SSH_LISTEN_PORT=2222
+Environment=GITEA__actions__ENABLED=true
+
+[Service]
+Restart=always
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

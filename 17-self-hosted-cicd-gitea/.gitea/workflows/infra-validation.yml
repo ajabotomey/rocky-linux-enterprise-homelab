@@ -1,0 +1,33 @@
+name: Infrastructure as Code & Automation CI
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  validate-infrastructure:
+    runs-on: rocky-host
+    steps:
+      - name: Check out repository files
+        run: |
+          echo "Validating repository structure on $(hostname -f)..."
+          ls -la
+
+      - name: Validate Ansible Playbook Syntax
+        run: |
+          ansible-playbook --syntax-check \
+            -i 07-ansible-automation/inventory.ini \
+            13-centralized-logging-loki/deploy-promtail.yml \
+            15-host-security-monitoring/deploy-security-monitoring.yml \
+            15-host-security-monitoring/deploy-aide-fim.yml
+
+      - name: Validate OpenTofu Configuration
+        run: |
+          cd 12-infrastructure-as-code
+          tofu fmt -check -recursive
+          tofu validate
+
+      - name: Validate Kubernetes Manifests (Dry-Run)
+        run: |
+          kubectl apply --dry-run=client -f 16-kubernetes-basics-k3s/manifests/web-app-stack.yaml
