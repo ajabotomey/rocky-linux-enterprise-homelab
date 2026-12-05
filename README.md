@@ -1,6 +1,6 @@
 # Enterprise Linux & Proxmox Homelab
 
-A hands-on multi-node infrastructure lab built on **Proxmox VE** using **Rocky Linux**, designed to simulate real-world Enterprise Linux administration, identity management, security hardening, storage architecture, automation, observability, and disaster recovery.
+A hands-on multi-node infrastructure lab built on **Proxmox VE** using **Rocky Linux**, designed to simulate real-world Enterprise Linux administration, identity management, security hardening, storage architecture, automation, observability, disaster recovery, and Infrastructure as Code.
 
 ## Infrastructure Topology
 
@@ -23,6 +23,7 @@ flowchart TB
             APP["Apache HTTPD (:80) · SELinux Enforcing<br/>LVM/XFS Pool (/mnt/appdata)<br/>Cockpit (:9090) & Systemd Timers"]
             POD["Rootless Podman Quadlets<br/>Nginx (:8080) · Prometheus (:9091) · Grafana (:3000)"]
             ANS["Ansible Control Node<br/>(ansible-core + SSH Fleet Automation)"]
+            IAC["OpenTofu IaC Engine<br/>(bpg/proxmox · API Token Auth)"]
             NE1["Node Exporter (:9100)"]
         end
 
@@ -36,9 +37,10 @@ flowchart TB
     %% Encrypted Storage Link
     APP <-->|"Encrypted NFSv4 Mount<br/>(sec=krb5p / krb5.keytab)"| NFSSRV
 
-    %% Automation Links
+    %% Automation & IaC Links
     ANS -.->|"SSH / Idempotent Playbooks"| NFS
     ANS -.->|"SSH / Idempotent Playbooks"| IDM
+    IAC -.->|"Proxmox API (VM Lifecycle)"| Proxmox
 
     %% Observability Links
     POD -->|"Scrape Metrics (:9100)"| NE1
@@ -49,10 +51,10 @@ flowchart TB
 ## Lab Nodes
 * **Hypervisor:** Proxmox VE (`q35` chipset, OVMF UEFI, VirtIO paravirtualized drivers, `vzdump` ZSTD backups)
 * **Nodes:**
-  * `rocky-lab01.lab.local` — Compute/Application Server, Ansible Control Node & Observability Hub
+  * `rocky-lab01.lab.local` — Compute/Application Server, Ansible Control Node, OpenTofu Workstation & Observability Hub
   * `rocky-nfs01.lab.local` — Centralized Kerberized NFSv4 Storage Server
   * `rocky-idm01.lab.local` — FreeIPA (IdM) Domain Controller (LDAP + Kerberos + DNS)
-* **Core Focus:** RHCSA/RHCE-aligned systems administration, SELinux enforcement, LVM & Kerberized NFSv4 storage, systemd, rootless Podman, Ansible automation, FreeIPA centralized identity, Prometheus/Grafana observability, and backup/disaster recovery.
+* **Core Focus:** RHCSA/RHCE-aligned systems administration, SELinux enforcement, LVM & Kerberized NFSv4 storage, systemd, rootless Podman, Ansible automation, FreeIPA centralized identity, Prometheus/Grafana observability, backup/disaster recovery, and OpenTofu Infrastructure as Code.
 
 ## Completed Labs & Skills Matrix
 
@@ -70,7 +72,8 @@ flowchart TB
 | 09 | [Kerberized NFSv4 (`sec=krb5p`)](./09-kerberized-nfsv4-storage/) | `ipa-getkeytab`, `krb5.keytab`, `sec=krb5p`, encrypted NFSv4 | Completed |
 | 10 | [Central Observability](./10-central-observability-prometheus-grafana/) | `prometheus`, `grafana`, `node_exporter`, Ansible, Podman Quadlets | Completed |
 | 11 | [Backup & Disaster Recovery](./11-proxmox-backup-disaster-recovery/) | Proxmox `vzdump`, `zstd`, `qemu-guest-agent`, snapshot/restore drills | Completed |
+| 12 | [Infrastructure as Code](./12-infrastructure-as-code/) | OpenTofu (`tofu`), `bpg/proxmox`, HCL, API token auth, VM lifecycle | Completed |
 
 ## Repository Conventions
-* **`configs/` & Playbooks:** Sanitized production configuration files, systemd units, Quadlets, and Ansible playbooks directly from lab servers.
-* **`verification-output.txt`**: Captured command outputs proving service health, persistence, idempotency, recovery validation, and security compliance.
+* **`configs/`, Playbooks & IaC:** Sanitized production configuration files, systemd units, Quadlets, Ansible playbooks, and OpenTofu HCL files directly from lab servers.
+* **`verification-output.txt` & Logs:** Captured command and plan/apply outputs proving service health, persistence, idempotency, recovery validation, and security compliance.

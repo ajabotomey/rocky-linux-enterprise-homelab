@@ -1,0 +1,69 @@
+# proxmox_virtual_environment_vm.rocky_iac_test:
+resource "proxmox_virtual_environment_vm" "rocky_iac_test" {
+    acpi                                 = true
+    bios                                 = "seabios"
+    boot_order                           = [
+        "scsi0",
+        "ide2",
+        "net0",
+    ]
+    delete_unreferenced_disks_on_destroy = true
+    id                                   = "9200"
+    ipv4_addresses                       = []
+    ipv6_addresses                       = []
+    keyboard_layout                      = "en-us"
+    mac_addresses                        = [
+        "BC:24:11:BB:B6:DD",
+    ]
+    migrate                              = false
+    name                                 = "rocky-iac-test"
+    network_device                       = [
+        {
+            bridge       = "vmbr0"
+            disconnected = false
+            enabled      = true
+            firewall     = true
+            mac_address  = "BC:24:11:BB:B6:DD"
+            model        = "virtio"
+            mtu          = 0
+            queues       = 0
+            rate_limit   = 0
+            trunks       = ""
+            vlan_id      = 0
+        },
+    ]
+    network_interface_names              = []
+    node_name                            = "proxmox"
+    on_boot                              = true
+    protection                           = false
+    purge_on_destroy                     = true
+    reboot                               = false
+    reboot_after_update                  = true
+    scsi_hardware                        = "virtio-scsi-pci"
+    started                              = false
+    stop_on_destroy                      = false
+    tablet_device                        = true
+    template                             = false
+    timeout_clone                        = 1800
+    timeout_create                       = 1800
+    timeout_migrate                      = 1800
+    timeout_move_disk                    = 1800
+    timeout_reboot                       = 1800
+    timeout_shutdown_vm                  = 1800
+    timeout_start_vm                     = 1800
+    timeout_stop_vm                      = 300
+    vm_id                                = 9200
+
+    agent {
+        enabled = true
+        timeout = "15m"
+        trim    = false
+        type    = "virtio"
+    }
+
+    clone {
+        full    = false
+        retries = 1
+        vm_id   = 9000
+    }
+}
