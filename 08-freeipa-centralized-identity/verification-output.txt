@@ -1,0 +1,21 @@
+=== DOMAIN USER RESOLUTION (SSSD) ===
+uid=1206400003(jdoe) gid=1206400003(jdoe) groups=1206400003(jdoe)
+
+=== KERBEROS TICKET CACHE ===
+Ticket cache: KCM:1000
+Default principal: admin@LAB.LOCAL
+
+Valid starting     Expires            Service principal
+05/12/26 12:22:49  06/12/26 11:31:27  krbtgt/LAB.LOCAL@LAB.LOCAL
+
+=== ENROLLED IPA HOSTS ===
+  fqdn: rocky-idm01.lab.local
+  fqdn: rocky-lab01.lab.local
+  fqdn: rocky-nfs01.lab.local
+
+=== CENTRALIZED SUDO POLICY ===
+  Rule name: allow_domain_admins
+  Enabled: True
+  Host category: all
+  Command category: all
+  Users: jdoe
