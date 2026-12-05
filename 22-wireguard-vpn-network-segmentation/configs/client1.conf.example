@@ -1,0 +1,10 @@
+[Interface]
+PrivateKey = <CLIENT1_PRIVATE_KEY>
+Address = 10.200.0.2/24
+DNS = 192.168.1.219
+
+[Peer]
+PublicKey = <SERVER_PUBLIC_KEY>
+Endpoint = <PUBLIC_OR_GATEWAY_IP>:51820
+AllowedIPs = 10.200.0.0/24, 192.168.1.0/24
+PersistentKeepalive = 25
