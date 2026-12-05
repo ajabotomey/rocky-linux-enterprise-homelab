@@ -1,0 +1,33 @@
+=== K3S SERVICE & NODE STATUS ===
+active
+NAME                    STATUS   ROLES           AGE     VERSION        INTERNAL-IP     EXTERNAL-IP   OS-IMAGE                        KERNEL-VERSION                          CONTAINER-RUNTIME
+rocky-lab01.lab.local   Ready    control-plane   4m21s   v1.37.3+k3s1   192.168.1.166   <none>        Rocky Linux 10.3 (Red Quartz)   6.12.0-264.22.1.el10_3.x86_64 (amd64)   containerd://2.3.7-k3s1
+
+=== ENTERPRISE-APP NAMESPACE RESOURCES ===
+NAME                              READY   STATUS    RESTARTS   AGE   IP          NODE                    NOMINATED NODE   READINESS GATES
+pod/web-frontend-64c6c75f-9555k   1/1     Running   0          76s   10.42.0.8   rocky-lab01.lab.local   <none>           <none>
+pod/web-frontend-64c6c75f-schbz   1/1     Running   0          75s   10.42.0.9   rocky-lab01.lab.local   <none>           <none>
+
+NAME                       TYPE       CLUSTER-IP     EXTERNAL-IP   PORT(S)        AGE     SELECTOR
+service/web-frontend-svc   NodePort   10.43.231.14   <none>        80:30080/TCP   2m39s   app=web-frontend
+
+NAME                           READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES                           SELECTOR
+deployment.apps/web-frontend   2/2     2            2           2m39s   nginx        docker.io/library/nginx:alpine   app=web-frontend
+
+NAME                                    DESIRED   CURRENT   READY   AGE     CONTAINERS   IMAGES                           SELECTOR
+replicaset.apps/web-frontend-64c6c75f   2         2         2       2m39s   nginx        docker.io/library/nginx:alpine   app=web-frontend,pod-template-hash=64c6c75f
+
+=== NODEPORT SERVICE HTTP VERIFICATION (:30080) ===
+HTTP/1.1 200 OK
+Server: nginx/1.31.10
+Date: Sat, 05 Dec 2026 09:00:15 GMT
+Content-Type: text/html
+Content-Length: 896
+Last-Modified: Thu, 19 Nov 2026 19:39:06 GMT
+Connection: keep-alive
+ETag: "6aff505a-380"
+Accept-Ranges: bytes
+
+=== FIREWALLD PORTS & TRUSTED SOURCES ===
+3000/tcp 3100/tcp 6643/tcp 8080/tcp 9091/tcp 9093/tcp 9100/tcp 10250/tcp 30080/tcp
+10.42.0.0/16 10.43.0.0/16
