@@ -1,0 +1,49 @@
+=== USER LINGER STATUS ===
+Linger=yes
+
+=== ROOTLESS PODMAN CONTAINER ===
+CONTAINER ID  NAMES       IMAGE                           STATUS        PORTS
+e34519ea4491  web-portal  docker.io/library/nginx:alpine  Up 2 minutes  0.0.0.0:8080->80/tcp
+
+=== SYSTEMD USER UNIT STATUS ===
+● web-portal.service - Rootless Nginx Web Portal Container
+     Loaded: loaded (/home/aj/.config/containers/systemd/web-portal.container; generated)
+     Active: active (running) since Sat 2026-12-05 10:49:15 AEST; 2min 40s ago
+ Invocation: 3e44d8d578044c2ca7801f03a14d8c28
+   Main PID: 9303 (conmon)
+      Tasks: 5 (limit: 9740)
+     Memory: 104.2M (peak: 188.9M)
+        CPU: 2.619s
+     CGroup: /user.slice/user-1000.slice/user@1000.service/app.slice/web-portal.service
+             ├─libpod-payload-e34519ea4491a393ae42c4b223b6d7ddcbe787ff6b19c877d5da723a1d2b502e
+             │ ├─9305 "nginx: master process nginx -g daemon off;"
+             │ ├─9333 "nginx: worker process"
+             │ └─9334 "nginx: worker process"
+             └─runtime
+               ├─9300 /usr/bin/pasta --config-net -t 8080-8080:80-80 --dns-forward 169.254.1.1 -u none -T none -U none --no-map-gw --quiet --map-guest-addr 169.254.1.2 --netns /run/user/1000/netns/netns-1bc4fa79-b2ae-3c52-91be-4a136b836b35
+               └─9303 /usr/bin/conmon --api-version 1 -c e34519ea4491a393ae42c4b223b6d7ddcbe787ff6b19c877d5da723a1d2b502e -u e34519ea4491a393ae42c4b223b6d7ddcbe787ff6b19c877d5da723a1d2b502e -r /usr/bin/crun -b /home/aj/.local/share/containers/storage/overlay-containers/e34519ea4491a393ae42c4b223b6d7ddcbe787ff6b19c877d5da723a1d2b502e/userdata -p /run/user/1000/containers/overlay-containers/e34519ea4491a393ae42c4b223b6d7ddcbe787ff6b19c877d5da723a1d2b502e/userdata/pidfile -n web-portal --exit-dir /run/user/1000/libpod/tmp/exits --persist-dir /run/user/1000/libpod/tmp/persist/e34519ea4491a393ae42c4b223b6d7ddcbe787ff6b19c877d5da723a1d2b502e --full-attach -l journald --log-level warning --syslog --runtime-arg --log-format=json --runtime-arg --log --runtime-arg=/run/user/1000/containers/overlay-containers/e34519ea4491a393ae42c4b223b6d7ddcbe787ff6b19c877d5da723a1d2b502e/userdata/oci-log --conmon-pidfile /run/user/1000/containers/overlay-containers/e34519ea4491a393ae42c4b223b6d7ddcbe787ff6b19c877d5da723a1d2b502e/userdata/conmon.pid --exit-command /usr/bin/podman --exit-command-arg --root --exit-command-arg /home/aj/.local/share/containers/storage --exit-command-arg --runroot --exit-command-arg /run/user/1000/containers --exit-command-arg --log-level --exit-command-arg warning --exit-command-arg --cgroup-manager --exit-command-arg systemd --exit-command-arg --tmpdir --exit-command-arg /run/user/1000/libpod/tmp --exit-command-arg --network-config-dir --exit-command-arg "" --exit-command-arg --volumepath --exit-command-arg /home/aj/.local/share/containers/storage/volumes --exit-command-arg --transient-store=false --exit-command-arg --hooks-dir --exit-command-arg /usr/share/containers/oci/hooks.d --exit-command-arg --runtime --exit-command-arg crun --exit-command-arg --storage-driver --exit-command-arg overlay --exit-command-arg --storage-opt --exit-command-arg overlay.mountopt=nodev --exit-command-arg --events-backend --exit-command-arg journald --exit-command-arg container --exit-command-arg cleanup --exit-command-arg --stopped-only --exit-command-arg --rm --exit-command-arg e34519ea4491a393ae42c4b223b6d7ddcbe787ff6b19c877d5da723a1d2b502e
+
+Dec 05 10:49:15 customer.brseaus1.isp.starlink.com web-portal[9147]: e34519ea4491a393ae42c4b223b6d7ddcbe787ff6b19c877d5da723a1d2b502e
+Dec 05 10:49:15 customer.brseaus1.isp.starlink.com web-portal[9303]: 2026/12/05 00:49:15 [notice] 1#1: using the "epoll" event method
+Dec 05 10:49:15 customer.brseaus1.isp.starlink.com web-portal[9303]: 2026/12/05 00:49:15 [notice] 1#1: nginx/1.31.10
+Dec 05 10:49:15 customer.brseaus1.isp.starlink.com web-portal[9303]: 2026/12/05 00:49:15 [notice] 1#1: built by gcc 15.2.0 (Alpine 15.2.0) 
+Dec 05 10:49:15 customer.brseaus1.isp.starlink.com web-portal[9303]: 2026/12/05 00:49:15 [notice] 1#1: OS: Linux 6.12.0-264.22.1.el10_3.x86_64
+Dec 05 10:49:15 customer.brseaus1.isp.starlink.com web-portal[9303]: 2026/12/05 00:49:15 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 524288:524288
+Dec 05 10:49:15 customer.brseaus1.isp.starlink.com web-portal[9303]: 2026/12/05 00:49:15 [notice] 1#1: start worker processes
+Dec 05 10:49:15 customer.brseaus1.isp.starlink.com web-portal[9303]: 2026/12/05 00:49:15 [notice] 1#1: start worker process 25
+Dec 05 10:49:15 customer.brseaus1.isp.starlink.com web-portal[9303]: 2026/12/05 00:49:15 [notice] 1#1: start worker process 26
+Dec 05 10:50:01 customer.brseaus1.isp.starlink.com web-portal[9303]: 2406:2d40:25b5:5f08:be24:11ff:feb1:a071 - - [05/Dec/2026:00:50:01 +0000] "GET / HTTP/1.1" 200 64 "-" "curl/8.12.1" "-"
+
+=== SELINUX VOLUME CONTEXT & HTTP CHECK ===
+system_u:object_r:container_file_t:s0:c470,c684 /home/aj/podman-web/html
+HTTP/1.1 200 OK
+Server: nginx/1.31.10
+Date: Sat, 05 Dec 2026 00:51:55 GMT
+Content-Type: text/html
+Content-Length: 64
+Last-Modified: Sat, 05 Dec 2026 00:46:04 GMT
+Connection: keep-alive
+ETag: "6b135ecc-40"
+Accept-Ranges: bytes
+
+<h1>Rootless Podman Container - Managed by Systemd Quadlet</h1>

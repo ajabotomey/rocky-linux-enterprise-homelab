@@ -1,0 +1,16 @@
+[Unit]
+Description=Rootless Nginx Web Portal Container
+After=network-online.target
+
+[Container]
+Image=docker.io/library/nginx:alpine
+ContainerName=web-portal
+PublishPort=8080:80
+Volume=%h/podman-web/html:/usr/share/nginx/html:ro,Z
+
+[Service]
+Restart=always
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target
