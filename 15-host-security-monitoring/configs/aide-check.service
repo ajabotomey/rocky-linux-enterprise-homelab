@@ -1,0 +1,7 @@
+[Unit]
+Description=AIDE File Integrity Check
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/aide --check

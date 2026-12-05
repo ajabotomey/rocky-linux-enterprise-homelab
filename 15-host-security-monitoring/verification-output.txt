@@ -1,0 +1,61 @@
+=== HOST SECURITY SERVICES (ALL NODES) ===
+rocky-nfs01.lab.local | CHANGED | rc=0 >>
+active
+active
+active
+rocky-idm01.lab.local | CHANGED | rc=0 >>
+active
+active
+active
+rocky-lab01.lab.local | CHANGED | rc=0 >>
+active
+active
+active
+
+=== LOADED KERNEL AUDIT RULES (rocky-lab01) ===
+-w /etc/passwd -p wa -k identity_changes
+-w /etc/group -p wa -k identity_changes
+-w /etc/shadow -p wa -k identity_changes
+-w /etc/sudoers -p wa -k privilege_escalation
+-w /etc/sudoers.d -p wa -k privilege_escalation
+-w /etc/ssh/sshd_config -p wa -k sshd_config_changes
+
+=== FAIL2BAN SSHD JAIL STATUS (ALL NODES) ===
+rocky-nfs01.lab.local | CHANGED | rc=0 >>
+Status for the jail: sshd
+|- Filter
+|  |- Currently failed:	0
+|  |- Total failed:	0
+|  `- Journal matches:	_SYSTEMD_UNIT=sshd.service + _COMM=sshd + _COMM=sshd-session
+`- Actions
+   |- Currently banned:	0
+   |- Total banned:	0
+   `- Banned IP list:	
+rocky-lab01.lab.local | CHANGED | rc=0 >>
+Status for the jail: sshd
+|- Filter
+|  |- Currently failed:	0
+|  |- Total failed:	0
+|  `- Journal matches:	_SYSTEMD_UNIT=sshd.service + _COMM=sshd + _COMM=sshd-session
+`- Actions
+   |- Currently banned:	0
+   |- Total banned:	0
+   `- Banned IP list:	
+rocky-idm01.lab.local | CHANGED | rc=0 >>
+Status for the jail: sshd
+|- Filter
+|  |- Currently failed:	0
+|  |- Total failed:	0
+|  `- Journal matches:	_SYSTEMD_UNIT=sshd.service + _COMM=sshd + _COMM=sshd-session
+`- Actions
+   |- Currently banned:	0
+   |- Total banned:	0
+   `- Banned IP list:	
+
+=== AIDE BASELINE DATABASES (ALL NODES) ===
+rocky-idm01.lab.local | CHANGED | rc=0 >>
+-rw-------. 1 root root 5.9M Dec  5 18:31 /var/lib/aide/aide.db.gz
+rocky-nfs01.lab.local | CHANGED | rc=0 >>
+-rw-------. 1 root root 5.3M Dec  5 18:32 /var/lib/aide/aide.db.gz
+rocky-lab01.lab.local | CHANGED | rc=0 >>
+-rw-------. 1 root root 5.7M Dec  5 18:33 /var/lib/aide/aide.db.gz

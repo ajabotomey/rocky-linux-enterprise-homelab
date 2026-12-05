@@ -1,6 +1,6 @@
 # Enterprise Linux & Proxmox Homelab
 
-A hands-on multi-node infrastructure lab built on **Proxmox VE** using **Rocky Linux**, designed to simulate real-world Enterprise Linux administration, identity management, security hardening, storage architecture, automation, observability, centralized logging, incident alerting, disaster recovery, and Infrastructure as Code.
+A hands-on multi-node infrastructure lab built on **Proxmox VE** using **Rocky Linux**, designed to simulate real-world Enterprise Linux administration, identity management, security hardening, storage architecture, automation, observability, centralized logging, incident alerting, host intrusion detection, disaster recovery, and Infrastructure as Code.
 
 ## Infrastructure Topology
 
@@ -11,12 +11,12 @@ flowchart TB
 
         subgraph IDM["rocky-idm01.lab.local (Identity & DNS)"]
             IPA["FreeIPA Domain Controller<br/>LDAP · Kerberos KDC · BIND DNS · PKI<br/>Realm: LAB.LOCAL"]
-            AGT3["Node Exporter (:9100) · Promtail"]
+            AGT3["Node Exporter (:9100) · Promtail<br/>auditd · Fail2ban · AIDE FIM"]
         end
 
         subgraph NFS["rocky-nfs01.lab.local (Storage Server)"]
             NFSSRV["Kerberized NFSv4 Server<br/>/srv/nfs/shared (sec=krb5p)"]
-            AGT2["Node Exporter (:9100) · Promtail"]
+            AGT2["Node Exporter (:9100) · Promtail<br/>auditd · Fail2ban · AIDE FIM"]
         end
 
         subgraph LAB["rocky-lab01.lab.local (Compute, Control & Observability)"]
@@ -24,7 +24,7 @@ flowchart TB
             POD["Rootless Podman Quadlets<br/>Nginx (:8080) · Prometheus (:9091)<br/>Alertmanager (:9093) · Grafana (:3000) · Loki (:3100)"]
             ANS["Ansible Control Node<br/>(ansible-core + SSH Fleet Automation)"]
             IAC["OpenTofu IaC Engine<br/>(bpg/proxmox · API Token Auth)"]
-            AGT1["Node Exporter (:9100) · Promtail"]
+            AGT1["Node Exporter (:9100) · Promtail<br/>auditd · Fail2ban · AIDE FIM"]
         end
 
         DR["Proxmox Backup & DR (vzdump / ZSTD)<br/>QEMU Guest Agent Quiescing · Snapshot & Restore Drills"]
@@ -46,9 +46,9 @@ flowchart TB
     POD -->|"Scrape Metrics (:9100)"| AGT1
     POD -->|"Scrape Metrics (:9100)"| AGT2
     POD -->|"Scrape Metrics (:9100)"| AGT3
-    AGT1 -.->|"Push Journal Logs (:3100)"| POD
-    AGT2 -.->|"Push Journal Logs (:3100)"| POD
-    AGT3 -.->|"Push Journal Logs (:3100)"| POD
+    AGT1 -.->|"Push Journal & Security Logs (:3100)"| POD
+    AGT2 -.->|"Push Journal & Security Logs (:3100)"| POD
+    AGT3 -.->|"Push Journal & Security Logs (:3100)"| POD
 ```
 
 ## Lab Nodes
@@ -57,7 +57,7 @@ flowchart TB
   * `rocky-lab01.lab.local` — Compute/Application Server, Ansible Control Node, OpenTofu Workstation & Observability/Alerting Hub
   * `rocky-nfs01.lab.local` — Centralized Kerberized NFSv4 Storage Server
   * `rocky-idm01.lab.local` — FreeIPA (IdM) Domain Controller (LDAP + Kerberos + DNS)
-* **Core Focus:** RHCSA/RHCE-aligned systems administration, SELinux enforcement, LVM & Kerberized NFSv4 storage, systemd, rootless Podman, Ansible automation, FreeIPA centralized identity, Prometheus/Grafana observability, Alertmanager incident response, Loki centralized logging, backup/disaster recovery, and OpenTofu Infrastructure as Code.
+* **Core Focus:** RHCSA/RHCE-aligned systems administration, SELinux enforcement, LVM & Kerberized NFSv4 storage, systemd, rootless Podman, Ansible automation, FreeIPA centralized identity, Prometheus/Grafana observability, Alertmanager incident response, Loki centralized logging, host security monitoring (`auditd`/`Fail2ban`/`AIDE`), backup/disaster recovery, and OpenTofu Infrastructure as Code.
 
 ## Completed Labs & Skills Matrix
 
@@ -78,6 +78,7 @@ flowchart TB
 | 12 | [Infrastructure as Code](./12-infrastructure-as-code/) | OpenTofu (`tofu`), `bpg/proxmox`, HCL, API token auth, VM lifecycle | Completed |
 | 13 | [Centralized Log Aggregation](./13-centralized-logging-loki/) | Grafana `loki`, `promtail`, `systemd-journal`, Ansible, Podman Quadlets | Completed |
 | 14 | [Automated Incident Alerting](./14-incident-alerting-alertmanager/) | Prometheus `alertmanager`, `alert-rules.yml`, outage drill, Podman Quadlets | Completed |
+| 15 | [Host Security Monitoring](./15-host-security-monitoring/) | `auditd`, `fail2ban`, `aide`, Ansible, `systemd` timers | Completed |
 
 ## Repository Conventions
 * **`configs/`, Playbooks & IaC:** Sanitized production configuration files, systemd units, Quadlets, Ansible playbooks, and OpenTofu HCL files directly from lab servers.

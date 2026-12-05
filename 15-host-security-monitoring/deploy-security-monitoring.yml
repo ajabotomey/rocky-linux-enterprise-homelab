@@ -1,0 +1,74 @@
+---
+- name: Deploy Host Intrusion Detection & Prevention Across Enterprise Fleet
+  hosts: enterprise_fleet
+  become: true
+
+  tasks:
+    - name: Ensure EPEL repository is installed for Fail2ban
+      ansible.builtin.dnf:
+        name: epel-release
+        state: present
+
+    - name: Install audit, AIDE, and Fail2ban packages
+      ansible.builtin.dnf:
+        name:
+          - audit
+          - aide
+          - fail2ban
+          - fail2ban-firewalld
+        state: present
+
+    - name: Configure kernel auditd rules for critical identity and privilege files
+      ansible.builtin.copy:
+        dest: /etc/audit/rules.d/99-enterprise-security.rules
+        owner: root
+        group: root
+        mode: "0640"
+        content: |
+          -w /etc/passwd -p wa -k identity_changes
+          -w /etc/group -p wa -k identity_changes
+          -w /etc/shadow -p wa -k identity_changes
+          -w /etc/sudoers -p wa -k privilege_escalation
+          -w /etc/sudoers.d/ -p wa -k privilege_escalation
+          -w /etc/ssh/sshd_config -p wa -k sshd_config_changes
+      notify: Reload auditd
+
+    - name: Ensure auditd service is enabled and running
+      ansible.builtin.systemd:
+        name: auditd
+        state: started
+        enabled: true
+
+    - name: Configure Fail2ban sshd jail with firewalld backend
+      ansible.builtin.copy:
+        dest: /etc/fail2ban/jail.d/sshd-hardening.local
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [DEFAULT]
+          ignoreip = 127.0.0.1/8 ::1
+          bantime = 10m
+          findtime = 10m
+          maxretry = 5
+          banaction = firewallcmd-rich-rules
+
+          [sshd]
+          enabled = true
+          backend = systemd
+      notify: Restart fail2ban
+
+    - name: Enable and start fail2ban service
+      ansible.builtin.systemd:
+        name: fail2ban
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Reload auditd
+      ansible.builtin.command: augenrules --load
+
+    - name: Restart fail2ban
+      ansible.builtin.systemd:
+        name: fail2ban
+        state: restarted

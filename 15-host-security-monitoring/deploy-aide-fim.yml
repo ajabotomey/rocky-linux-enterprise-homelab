@@ -1,0 +1,59 @@
+---
+- name: Initialize AIDE File Integrity Monitoring Baseline & Scheduled Timer
+  hosts: enterprise_fleet
+  become: true
+
+  tasks:
+    - name: Initialize AIDE baseline database (if not already present)
+      ansible.builtin.command: aide --init
+      args:
+        creates: /var/lib/aide/aide.db.new.gz
+
+    - name: Promote initialized AIDE database to active baseline
+      ansible.builtin.copy:
+        src: /var/lib/aide/aide.db.new.gz
+        dest: /var/lib/aide/aide.db.gz
+        owner: root
+        group: root
+        mode: "0600"
+        remote_src: true
+        force: false
+
+    - name: Create systemd service for scheduled AIDE integrity checks
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/aide-check.service
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=AIDE File Integrity Check
+          After=local-fs.target
+
+          [Service]
+          Type=oneshot
+          ExecStart=/usr/sbin/aide --check
+
+    - name: Create systemd daily timer for AIDE integrity checks
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/aide-check.timer
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Daily AIDE File Integrity Check
+
+          [Timer]
+          OnCalendar=daily
+          Persistent=true
+
+          [Install]
+          WantedBy=timers.target
+
+    - name: Enable and start aide-check.timer
+      ansible.builtin.systemd:
+        name: aide-check.timer
+        daemon_reload: true
+        state: started
+        enabled: true
