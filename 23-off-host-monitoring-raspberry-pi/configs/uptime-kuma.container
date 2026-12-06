@@ -1,0 +1,14 @@
+[Unit]
+Description=Uptime Kuma status monitor
+
+[Container]
+Image=docker.io/louislam/uptime-kuma:2
+ContainerName=uptime-kuma
+PublishPort=3001:3001
+Volume=uptime-kuma-data:/app/data
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

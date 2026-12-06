@@ -1,0 +1,24 @@
+=== SSHD EFFECTIVE SETTINGS (sudo sshd -T) ===
+permitrootlogin without-password
+pubkeyauthentication yes
+passwordauthentication no
+
+=== UPTIME KUMA SERVICE (systemctl --user status uptime-kuma) ===
+● uptime-kuma.service - Uptime Kuma status monitor
+     Loaded: loaded (~/.config/containers/systemd/uptime-kuma.container; generated)
+     Active: active (running) since Sun 2026-12-06 15:48:10 AEST; 50min ago
+ Invocation: bd7fe6c8b6a94401a8ef8ea399086d4f
+   Main PID: 1838 (conmon)
+      Tasks: 21 (limit: 3966)
+        CPU: 51.886s
+     CGroup: /user.slice/user-1000.slice/user@1000.service/app.slice/uptime-kuma.service
+             ├─libpod-payload-9ca989c4471990f65051e212f8fc6bbca907b8e74fb17b5093a5e784e918a65d
+             │ ├─1840 /usr/bin/dumb-init -- node server/server.js
+             │ ├─1849 uptime-kuma
+             │ └─1905 /usr/sbin/nscd
+             └─runtime
+               ├─1836 /usr/bin/pasta --config-net -t 3001-3001:3001-3001 --dns-forward 169.254.1.1 -u none -T none -U none --no-map-gw --quiet --netns /run/user/1000/netns/netns-baddd5fd-a973-50e2-f86d-5cbd22d2fbb7 --map-guest-addr 169.254.1.2
+               └─1838 /usr/bin/conmon --api-version 1 -c 9ca989c4471990f65051e212f8fc6bbca907b8e74fb17b5093a5e784e918a65d [command line trimmed]
+
+=== LINGER (loginctl show-user aj -p Linger) ===
+Linger=yes
