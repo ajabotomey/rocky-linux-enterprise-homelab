@@ -1,0 +1,6 @@
+[Unit]
+Description=Back up the Uptime Kuma data volume
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/kuma-backup.sh
