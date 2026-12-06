@@ -81,7 +81,7 @@ flowchart TB
 | 06 | [Multi-Node NFSv4 Storage](./06-multinode-nfs-storage/) | `nfs-server`, `/etc/exports`, `exportfs`, `nfs4`, `_netdev` | Completed |
 | 07 | [Ansible Fleet Automation](./07-ansible-automation/) | `ansible-core`, `ansible-playbook`, inventories, idempotent hardening | Completed |
 | 08 | [Centralized Identity (FreeIPA)](./08-freeipa-centralized-identity/) | `ipa-server-install`, `sssd`, Kerberos (`kinit`), LDAP, HBAC/Sudo | Completed |
-| 09 | [Kerberized NFSv4 (`sec=krb5p`)](./09-kerberized-nfsv4-storage/) | `ipa-getkeytab`, `krb5.keytab`, `sec=krb5p`, encrypted NFSv4 | Completed |
+| 09 | [Kerberized NFSv4 (`sec=krb5p`)](./09-kerberized-nfs4v-storage/) | `ipa-getkeytab`, `krb5.keytab`, `sec=krb5p`, encrypted NFSv4 | Completed |
 | 10 | [Central Observability](./10-central-observability-prometheus-grafana/) | `prometheus`, `grafana`, `node_exporter`, Ansible, Podman Quadlets | Completed |
 | 11 | [Backup & Disaster Recovery](./11-proxmox-backup-disaster-recovery/) | Proxmox `vzdump`, `zstd`, `qemu-guest-agent`, snapshot/restore drills | Completed |
 | 12 | [Infrastructure as Code](./12-infrastructure-as-code/) | OpenTofu (`tofu`), `bpg/proxmox`, HCL, API token auth, VM lifecycle | Completed |
