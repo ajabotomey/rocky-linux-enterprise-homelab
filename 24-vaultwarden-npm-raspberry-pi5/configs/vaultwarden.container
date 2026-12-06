@@ -1,0 +1,16 @@
+[Unit]
+Description=Vaultwarden password server
+
+[Container]
+Image=docker.io/vaultwarden/server:1.37.5
+ContainerName=vaultwarden
+Network=proxy.network
+Volume=vaultwarden-data:/data
+Environment=DOMAIN=https://vaultwarden.ajhomelab.com
+Environment=SIGNUPS_ALLOWED=false
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

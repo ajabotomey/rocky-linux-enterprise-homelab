@@ -1,0 +1,22 @@
+=== SERVICE STATE (systemctl --user is-active vaultwarden npm) ===
+active
+active
+
+=== LISTENING PORTS (ss -tlnp, filtered to 80, 443, 81) ===
+LISTEN 0      4096       127.0.0.1:81        0.0.0.0:*    users:(("rootlessport",pid=6050,fd=12))
+LISTEN 0      4096               *:80              *:*    users:(("rootlessport",pid=6050,fd=10))
+LISTEN 0      4096               *:443             *:*    users:(("rootlessport",pid=6050,fd=11))
+
+=== BACKUP TIMER (systemctl --user list-timers vaultwarden-backup.timer) ===
+NEXT                        LEFT LAST PASSED UNIT                     ACTIVATES
+Mon 2026-12-07 03:30:00 GMT  19h -         - vaultwarden-backup.timer vaultwarden-backup.service
+
+1 timers listed.
+Pass --all to see loaded but inactive timers, too.
+
+=== CERTIFICATE SERVED ON 192.168.1.75:443 (openssl s_client, SNI vaultwarden.ajhomelab.com) ===
+subject=CN=*.ajhomelab.com
+issuer=C=US, O=Let's Encrypt, CN=YE2
+notAfter=Mar  6 06:48:40 2027 GMT
+X509v3 Subject Alternative Name:
+    DNS:*.ajhomelab.com, DNS:ajhomelab.com
