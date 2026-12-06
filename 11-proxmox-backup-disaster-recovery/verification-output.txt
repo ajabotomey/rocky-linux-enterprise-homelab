@@ -29,6 +29,10 @@ UPID:proxmox:00036FC7:0068DD21:6B1399BA:qmrestore:9500:root@pam: 6B139A0C OK
 UPID:proxmox:000375CA:0069711D:6B139B35:qmrestore:9101:root@pam: 6B139BAA OK
 UPID:proxmox:000382A5:006ACB92:6B139EAC:qmrollback:9001:root@pam: 6B139EC6 OK
 UPID:proxmox:000384EC:006AF571:6B139F17:qmrestore:999:root@pam: 6B139F6B OK
+UPID:proxmox:00039832:006D1F7F:6B13A4A1:qmstart:999:root@pam: 6B139A0C OK
+UPID:proxmox:00039981:006D377A:6B13A4DF:vncproxy:999:root@pam: 6B13A71B OK
+UPID:proxmox:0003A15B:006E18D9:6B13A71F:qmshutdown:999:root@pam: 6B13A724 OK
+UPID:proxmox:0003A19E:006E1D30:6B13A72B:qmdestroy:999:root@pam: 6B13A72B OK
 
 === PROXMOX ZSTD BACKUP ARCHIVES (/var/lib/vz/dump) ===
 -rw-r--r-- 1 root root 3.1G Dec  6 02:04 vzdump-qemu-9001-2026_12_06-02_00_07.vma.zst

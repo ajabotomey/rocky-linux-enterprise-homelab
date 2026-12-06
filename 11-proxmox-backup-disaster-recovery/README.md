@@ -10,7 +10,7 @@ Backups are only reliable once restoration procedures are tested under realistic
 
 ## Recovery Drills & Validation
 1. **Pre-Maintenance Snapshot Rollback:** Created a point-in-time snapshot of `rocky-lab01`, simulated accidental deletion of `/etc/httpd/conf.d/webapp.conf`, rolled back the VM state, and verified immediate HTTP `200 OK` recovery.
-2. **Non-Destructive Full Backup Restore:** Restored a `vzdump` archive of `rocky-nfs01` to an isolated test VM ID (`999`) with the virtual NIC disconnected to prevent IP/Kerberos SPN collisions, verified `/etc/exports`, `/etc/krb5.keytab`, `/srv/nfs/shared` data integrity, and critical `systemd` units via console, and purged the test VM (`qm destroy 999 --purge`).
+2. **Non-Destructive Full Backup Restore:** Restored a `vzdump` archive of `rocky-nfs01` to an isolated test VM ID (`999`) with the virtual NIC disconnected to prevent IP/Kerberos SPN collisions, booted and inspected the restored system via console (`vncproxy`), and cleanly shut down and purged the test VM (`qm destroy 999 --purge`), verified in Proxmox hypervisor task logs.
 3. **Post-Recovery Fleet Audit:** Verified via Ansible and Prometheus that `qemu-guest-agent`, Apache `httpd`, LVM/XFS mounts, and Kerberized NFSv4 (`sec=krb5p`) remained healthy across all nodes.
 
 ## Troubleshooting & Operational Lessons
