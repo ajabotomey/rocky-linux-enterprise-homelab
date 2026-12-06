@@ -95,6 +95,7 @@ flowchart TB
 | 20 | [PostgreSQL & NFS Backups](./20-postgresql-database-nfs-backups/) | `postgresql`, `scram-sha-256`, `pg_dump`, `pg_restore`, `systemd` timer | Completed |
 | 21 | [Secrets Management (`OpenBao`)](./21-secrets-management-openbao/) | `openbao`, Raft storage, KV v2, HCL policies, scoped API tokens | Completed |
 | 22 | [WireGuard VPN & Segmentation](./22-wireguard-vpn-network-segmentation/) | `wireguard`, `wg-quick`, `firewalld` zones/masquerade, `sysctl` | Completed |
+| 23 | [Off-Host Monitoring (`Uptime Kuma`)](./23-off-host-monitoring-raspberry-pi/) | `uptime-kuma`, rootless Podman Quadlet, Telegram alerts, key-only `sshd` | Completed |
 
 ## Repository Conventions
 * **`configs/`, Manifests, Workflows, Playbooks & IaC:** Sanitized production configuration files, systemd units, Quadlets, Gitea Actions workflows, Kubernetes YAML manifests, Ansible playbooks, Packer templates, and OpenTofu HCL files directly from lab servers.
