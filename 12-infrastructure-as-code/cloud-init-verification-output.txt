@@ -1,0 +1,24 @@
+# Lab 12 extension: cloud-init template and VM lifecycle
+
+## Template preparation: 9000 -> 9201
+qm clone 9000 9201 --name cloudinit-check --full 0
+qm set 9201 --net0 virtio,bridge=vmbr0,link_down=1   (test clone, offline)
+qm agent 9201 ping                                    (agent responding)
+qm guest exec 9201 -- rpm -q cloud-init               (blocked by guest-exec policy)
+rpm -q cloud-init                                     -> package cloud-init is not installed
+qm set 9201 --net0 virtio,bridge=vmbr0                (reconnected for dnf)
+sudo dnf install -y cloud-init                        -> cloud-init 24.4 installed
+sudo cloud-init clean --logs --seed; machine-id truncated; ssh host keys removed
+qm set 9201 --name rocky-template-cloudinit
+qm template 9201                                      -> template: 1
+
+## VM lifecycle with OpenTofu: template 9201 -> VM 9200
+tofu plan / apply (clone vm_id 9201, cloud-init user aj, DHCP)   -> Apply complete! Resources: 1 added
+qm status 9200                                        -> stopped
+qm config 9200: ciuser: aj, ide2 cloud-init drive, ipconfig0: ip=dhcp, sshkeys set
+qm start 9200; qm agent 9200 network-get-interfaces    -> 192.168.1.167 on eth0
+ssh aj@192.168.1.167                                  -> key login, no password prompt
+cloud-init status --long                              -> status: done (deprecation warnings only)
+hostname                                              -> rocky-iac-test
+tofu plan -destroy / apply                            -> Apply complete! 1 destroyed
+qm list                                               -> 9200 removed; 9000, 9201 present

@@ -29,4 +29,17 @@ resource "proxmox_virtual_environment_vm" "rocky_iac_test" {
   agent {
     enabled = true
   }
+
+  initialization {
+    user_account {
+      username	= var.ci_user
+      keys	= [trimspace(file(var.ci_ssh_pubkey_file))]
+    }
+  
+    ip_config {
+      ipv4 {
+        address = "dhcp"
+      }
+    }
+  }
 }

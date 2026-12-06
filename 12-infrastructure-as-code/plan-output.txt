@@ -57,7 +57,31 @@ OpenTofu will perform the following actions:
       [32m+[0m[0m clone {
           [32m+[0m[0m full    = false
           [32m+[0m[0m retries = 1
-          [32m+[0m[0m vm_id   = 9000
+          [32m+[0m[0m vm_id   = 9201
+        }
+
+      [32m+[0m[0m initialization {
+          [32m+[0m[0m datastore_id         = "local-lvm"
+          [32m+[0m[0m file_format          = (known after apply)
+          [32m+[0m[0m meta_data_file_id    = (known after apply)
+          [32m+[0m[0m network_data_file_id = (known after apply)
+          [32m+[0m[0m type                 = (known after apply)
+          [32m+[0m[0m upgrade              = (known after apply)
+          [32m+[0m[0m user_data_file_id    = (known after apply)
+          [32m+[0m[0m vendor_data_file_id  = (known after apply)
+
+          [32m+[0m[0m ip_config {
+              [32m+[0m[0m ipv4 {
+                  [32m+[0m[0m address = "dhcp"
+                }
+            }
+
+          [32m+[0m[0m user_account {
+              [32m+[0m[0m keys     = [
+                  [32m+[0m[0m "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOoQ29V+goo+yQOarCt2MM6F+Y+uV0gGPjS2dHFYZx2N rocky-homelab",
+                ]
+              [32m+[0m[0m username = "aj"
+            }
         }
 
       [32m+[0m[0m vga (known after apply)

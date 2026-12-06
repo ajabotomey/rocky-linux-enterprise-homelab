@@ -1,0 +1,5 @@
+[0m[1mproxmox_virtual_environment_vm.rocky_iac_test: Destroying... [id=9200][0m[0m
+[0m[1mproxmox_virtual_environment_vm.rocky_iac_test: Destruction complete after 2s[0m
+[0m[1m[32m
+Apply complete! Resources: 0 added, 0 changed, 1 destroyed.
+[0m

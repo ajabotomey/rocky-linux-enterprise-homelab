@@ -32,3 +32,14 @@ variable "target_vm_name" {
   type        = string
   default     = "rocky-iac-test"
 }
+
+variable "ci_user" {
+  description = "Login user created by cloud-init"
+  type	      = string
+  default     = "aj"
+}
+
+variable "ci_ssh_pubkey_file" {
+  description = "Path to the SSH public key for ci_user. Use an absolute path; Terraform does not expand ~."
+  type        = string
+}
