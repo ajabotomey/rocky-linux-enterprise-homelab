@@ -1,0 +1,27 @@
+=== ACTIVE NFSv4 MOUNT (rocky-lab01) ===
+TARGET          SOURCE                                FSTYPE OPTIONS
+/mnt/nfs-shared rocky-nfs01.lab.local:/srv/nfs/shared nfs4   rw,relatime,vers=4.2,rsize=262144,wsize=262144,namlen=255,hard,fatal_neterrors=none,proto=tcp,timeo=600,retrans=2,sec=krb5p,clientaddr=192.168.1.166,local_lock=none,addr=192.168.1.41
+
+=== PERSISTENT /ETC/FSTAB ENTRY (rocky-lab01) ===
+rocky-nfs01.lab.local:/srv/nfs/shared  /mnt/nfs-shared  nfs4  defaults,sec=krb5p,_netdev,nofail  0 0
+
+=== REMOTE EXPORT VERIFICATION (showmount -e rocky-nfs01) ===
+
+#
+# /etc/fstab
+# Created by anaconda on Fri Dec  4 14:13:45 2026
+#
+# Accessible filesystems, by reference, are maintained under '/dev/disk/'.
+# See man pages fstab(5), findfs(8), mount(8) and/or blkid(8) for more info.
+#
+# After editing this file, run 'systemctl daemon-reload' to update systemd
+# units generated from this file.
+#
+UUID=66f99f92-c864-4e8a-b8d0-f54dc5d25a0b /                       xfs     defaults        0 0
+UUID=12d943b7-4d57-4ead-8410-89ad9975723a /boot                   xfs     defaults        0 0
+UUID=A968-070C          /boot/efi               vfat    umask=0077,shortname=winnt 0 2
+UUID=fe7723ea-32d2-4ef7-834e-dbcbb91578f3 none                    swap    defaults        0 0
+/dev/sr0  /mnt/rocky-dvd  iso9660  ro,nofail  0 0
+UUID=  /mnt/appdata  xfs  defaults  0 0
+rocky-nfs01:/srv/nfs/shared  /mnt/nfs-shared  nfs4  defaults,_netdev,nofail  0 0
+/srv/nfs/shared 192.168.1.166(rw,sync,no_subtree_check)
