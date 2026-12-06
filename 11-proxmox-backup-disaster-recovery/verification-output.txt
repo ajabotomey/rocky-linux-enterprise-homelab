@@ -23,3 +23,14 @@ rocky-nfs01.lab.local:/srv/nfs/shared nfs4   27G  2.7G   24G  11% /mnt/nfs-share
 "health":"up"
 "scrapeUrl":"http://localhost:9091/metrics"
 "health":"up"
+
+=== PROXMOX HYPERVISOR RESTORE & ROLLBACK TASK LOG (/var/log/pve/tasks/index) ===
+UPID:proxmox:00036FC7:0068DD21:6B1399BA:qmrestore:9500:root@pam: 6B139A0C OK
+UPID:proxmox:000375CA:0069711D:6B139B35:qmrestore:9101:root@pam: 6B139BAA OK
+UPID:proxmox:000382A5:006ACB92:6B139EAC:qmrollback:9001:root@pam: 6B139EC6 OK
+UPID:proxmox:000384EC:006AF571:6B139F17:qmrestore:999:root@pam: 6B139F6B OK
+
+=== PROXMOX ZSTD BACKUP ARCHIVES (/var/lib/vz/dump) ===
+-rw-r--r-- 1 root root 3.1G Dec  6 02:04 vzdump-qemu-9001-2026_12_06-02_00_07.vma.zst
+-rw-r--r-- 1 root root 2.0G Dec  6 02:07 vzdump-qemu-9002-2026_12_06-02_04_40.vma.zst
+-rw-r--r-- 1 root root 2.1G Dec  6 02:09 vzdump-qemu-9003-2026_12_06-02_07_19.vma.zst
