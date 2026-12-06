@@ -23,6 +23,14 @@ Why a separate host: the monitor has to run on different hardware, with its own 
 5. **Telegram alerts:** a bot was created with BotFather, the chat was started by sending the bot a message, and the chat ID was read from `getUpdates`. Both values were entered in Kuma's Telegram notification, with **Default enabled** and **Apply on all existing monitors** set.
 6. **Phone delivery:** Telegram delivered pushes once Android battery optimisation was set to Unrestricted for Telegram and Telegram was removed from the sleeping-app lists. The lock screen then showed alert text after Telegram's per-app lock-screen setting was set to Show always.
 
+## Backups
+Kuma's state is a SQLite database inside the `uptime-kuma-data` volume, so a bad upgrade or a deleted volume would lose every monitor and the Telegram settings. A systemd user timer now exports that volume to a dated tar each day.
+
+* **Script:** [`configs/kuma-backup.sh`](./configs/kuma-backup.sh) stops Kuma, runs `podman volume export` to `~/backups/uptime-kuma/`, keeps the newest seven tars, and restarts Kuma. An `EXIT` trap restarts it even if the export fails, so a failed backup can't leave the monitor stopped.
+* **Schedule:** [`configs/kuma-backup.service`](./configs/kuma-backup.service) and [`configs/kuma-backup.timer`](./configs/kuma-backup.timer) run it daily at 03:00. `Persistent=true` runs a missed backup at the next boot.
+* **Restore test:** a test tar was restored into a scratch volume (`uptime-kuma-restore`) and read with a read-only SQLite query. The database passed `PRAGMA integrity_check`, with 8 monitors and 1 notification, matching the live instance. The scratch volume was then removed. Kuma itself was not started from the restore, so the copy could not send alerts.
+* **Off-Pi copy:** the tars are on the Pi's SD card, which would not survive a card failure. The newest copies were copied by hand to an external drive on the admin PC with `scp`. This step is manual.
+
 ## Alert Path Trials
 An ntfy.sh alert path was tried first. Messages were accepted by the server and appeared in the app, but a Samsung Galaxy S24+ did not show them as push notifications, even after the battery and background-data changes. Telegram was used instead, because its push delivery worked on the same phone. Public ntfy.sh routes alert text through a third party, and so does Telegram, so that trade-off applies to both.
 
@@ -35,10 +43,12 @@ An ntfy.sh alert path was tried first. Messages were accepted by the server and 
 ## Proof of Work
 * [`configs/uptime-kuma.container`](./configs/uptime-kuma.container): the Quadlet running Uptime Kuma 2.x
 * [`configs/00-keys-only.conf`](./configs/00-keys-only.conf): the SSH drop-in that disables password login
+* [`configs/kuma-backup.sh`](./configs/kuma-backup.sh), [`configs/kuma-backup.service`](./configs/kuma-backup.service), [`configs/kuma-backup.timer`](./configs/kuma-backup.timer): the nightly export of the Kuma data volume, with seven-copy retention
 * [`verification-output.txt`](./verification-output.txt): effective `sshd` settings, the running service (running for 50 minutes at capture), and lingering enabled
 * [`screenshots/kuma-monitor-list.png`](./screenshots/kuma-monitor-list.png): the Kuma dashboard with all eight monitors up
 * [`screenshots/telegram-down-alert.png`](./screenshots/telegram-down-alert.png): a real outage on the Proxmox Web UI monitor (port changed to a closed port), the Telegram down alert, and the recovery message. Chat details are redacted.
 
 ## Follow-Ups
 * Connect the monitor host's `eth0` once a switch with spare ports is added.
+* Automate copying the Kuma backups off the Pi. The external-drive copy is still done by hand.
 * Replace the Telegram bot token if it was ever pasted into a shared place.

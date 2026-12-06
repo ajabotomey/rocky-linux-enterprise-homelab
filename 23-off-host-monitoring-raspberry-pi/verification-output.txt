@@ -22,3 +22,30 @@ passwordauthentication no
 
 === LINGER (loginctl show-user aj -p Linger) ===
 Linger=yes
+
+=== KUMA BACKUP RESTORE TEST (scratch volume uptime-kuma-restore, read-only SQLite check on the Pi) ===
+integrity: ok
+monitors: 8
+notifications: 1
+
+=== KUMA BACKUP ARCHIVE CONTENTS (tar -tf uptime-kuma-20261206-171348.tar, run on the admin PC after scp) ===
+db-config.json
+docker-tls/
+kuma.db
+screenshots/
+upload/
+
+=== KUMA BACKUP TIMER (systemctl --user status kuma-backup.timer; systemctl --user list-timers kuma-backup.timer) ===
+● kuma-backup.timer - Run the Uptime Kuma backup daily
+     Loaded: loaded (/home/aj/.config/systemd/user/kuma-backup.timer; enabled; preset: enabled)
+     Active: active (waiting) since Sun 2026-12-06 17:13:48 AEST; 5min ago
+ Invocation: 2a5def53c18b45de99901f123a945b0f
+    Trigger: Mon 2026-12-07 03:00:00 AEST; 9h left
+   Triggers: ● kuma-backup.service
+
+Dec 06 17:13:48 ajhomelab-node2 systemd[1273]: Started kuma-backup.timer - Run the Uptime Kuma backup daily.
+NEXT                         LEFT LAST PASSED UNIT              ACTIVATES
+Mon 2026-12-07 03:00:00 AEST   9h -         - kuma-backup.timer kuma-backup.service
+
+1 timers listed.
+Pass --all to see loaded but inactive timers, too.
