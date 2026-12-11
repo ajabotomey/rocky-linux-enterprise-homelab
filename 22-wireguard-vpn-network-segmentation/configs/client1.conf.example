@@ -1,10 +1,13 @@
+# Client (PC or phone). Use this as-is for a client off the home LAN (phone).
+# On the home LAN (PC), set AllowedIPs = 10.200.0.0/24 only, so LAN traffic
+# stays on the local network.
 [Interface]
-PrivateKey = <CLIENT1_PRIVATE_KEY>
-Address = 10.200.0.2/24
+PrivateKey = <CLIENT_PRIVATE_KEY>
+Address = 10.200.0.3/24
 DNS = 192.168.1.219
 
 [Peer]
-PublicKey = <SERVER_PUBLIC_KEY>
-Endpoint = <PUBLIC_OR_GATEWAY_IP>:51820
+PublicKey = <HUB_PUBLIC_KEY>
+Endpoint = <HUB_PUBLIC_IP>:51820
 AllowedIPs = 10.200.0.0/24, 192.168.1.0/24
 PersistentKeepalive = 25

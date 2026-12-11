@@ -1,10 +1,20 @@
+# Hub: Oracle Cloud VM (/etc/wireguard/wg0.conf), public endpoint on UDP 51820
 [Interface]
 Address = 10.200.0.1/24
 ListenPort = 51820
-PrivateKey = <SERVER_PRIVATE_KEY>
-PostUp = firewall-cmd --zone=trusted --add-interface=wg0 && firewall-cmd --zone=public --add-masquerade
-PostDown = firewall-cmd --zone=trusted --remove-interface=wg0 && firewall-cmd --zone=public --remove-masquerade
+PrivateKey = <HUB_PRIVATE_KEY>
 
+# rocky-lab01: spoke that advertises the home LAN
 [Peer]
-PublicKey = <CLIENT1_PUBLIC_KEY>
+PublicKey = <ROCKY_LAB01_PUBLIC_KEY>
+AllowedIPs = 10.200.0.10/32, 192.168.1.0/24
+
+# PC on the home LAN: tunnel subnet only
+[Peer]
+PublicKey = <PC_CLIENT_PUBLIC_KEY>
 AllowedIPs = 10.200.0.2/32
+
+# Phone on mobile data
+[Peer]
+PublicKey = <PHONE_PUBLIC_KEY>
+AllowedIPs = 10.200.0.3/32
