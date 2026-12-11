@@ -1,0 +1,13 @@
+# Spoke: rocky-lab01 (/etc/wireguard/wg0.conf)
+# No PostUp/PostDown firewall hooks: firewall rules are permanent in firewalld
+# (see README, "Firewall & NAT on the Spoke").
+[Interface]
+Address = 10.200.0.10/24
+PrivateKey = <ROCKY_LAB01_PRIVATE_KEY>
+
+[Peer]
+# Oracle hub
+PublicKey = <HUB_PUBLIC_KEY>
+Endpoint = <HUB_PUBLIC_IP>:51820
+AllowedIPs = 10.200.0.0/24
+PersistentKeepalive = 25
