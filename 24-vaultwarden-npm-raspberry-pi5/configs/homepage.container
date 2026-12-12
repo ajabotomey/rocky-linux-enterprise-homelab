@@ -1,0 +1,18 @@
+[Unit]
+Description=Homepage dashboard (ajhomelab.com landing page)
+After=network-online.target
+
+[Container]
+Image=ghcr.io/gethomepage/homepage:latest
+ContainerName=homepage
+Network=proxy.network
+# Must match the hostname NPM serves. Homepage rejects other Host headers.
+Environment=HOMEPAGE_ALLOWED_HOSTS=ajhomelab.com
+Volume=homepage-config:/app/config
+# No PublishPort: NPM reaches this container as homepage:3000 on the proxy network.
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
