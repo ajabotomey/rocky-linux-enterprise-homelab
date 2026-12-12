@@ -1,0 +1,60 @@
+- Infrastructure:
+    - Proxmox:
+        href: https://192.168.1.50:8006
+        description: Hypervisor (192.168.1.50)
+        icon: proxmox.png
+    - Cockpit (rocky-lab01):
+        href: https://192.168.1.166:9090
+        description: Web console on rocky-lab01
+        icon: mdi-console
+    - FreeIPA:
+        href: https://192.168.1.219
+        description: Identity, Kerberos, DNS and PKI (rocky-idm01)
+        icon: mdi-shield-account
+    - Uptime Kuma (Pi 400):
+        href: http://192.168.1.209:3001
+        description: Off-host monitoring with Telegram alerts
+        icon: uptime-kuma.png
+
+- Monitoring:
+    - Grafana:
+        href: http://192.168.1.166:3000
+        description: Dashboards
+        icon: grafana.png
+        siteMonitor: http://192.168.1.166:3000
+    - Grafana dashboard (rocky-lab01):
+        href: http://192.168.1.166:3000/d/rYdddlPWk
+        description: Lab 10 node metrics on rocky-lab01
+        icon: grafana.png
+    - Prometheus:
+        href: http://192.168.1.166:9091
+        description: Metrics
+        icon: prometheus.png
+        siteMonitor: http://192.168.1.166:9091
+    - Alertmanager:
+        href: http://192.168.1.166:9093
+        description: Alert routing
+        icon: alertmanager.png
+        siteMonitor: http://192.168.1.166:9093
+
+- Development:
+    - Gitea:
+        href: http://192.168.1.166:3030
+        description: Git hosting and Actions CI
+        icon: gitea.png
+        siteMonitor: http://192.168.1.166:3030
+    - OpenBao:
+        href: http://192.168.1.166:8200
+        description: Secrets vault (API only)
+        icon: mdi-key
+
+- Security:
+    - Vaultwarden:
+        href: https://vaultwarden.ajhomelab.com
+        description: Password manager
+        icon: vaultwarden.png
+        siteMonitor: https://vaultwarden.ajhomelab.com
+    - Nginx Proxy Manager:
+        href: http://192.168.1.75:81
+        description: NPM admin
+        icon: nginx-proxy-manager.png

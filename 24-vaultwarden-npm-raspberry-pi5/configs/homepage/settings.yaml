@@ -1,0 +1,15 @@
+title: ajhomelab
+headerStyle: boxed
+layout:
+  Infrastructure:
+    style: row
+    columns: 3
+  Monitoring:
+    style: row
+    columns: 4
+  Development:
+    style: row
+    columns: 2
+  Security:
+    style: row
+    columns: 2
