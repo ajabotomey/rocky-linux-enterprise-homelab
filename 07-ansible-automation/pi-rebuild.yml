@@ -1,0 +1,297 @@
+---
+# Rebuild a Raspberry Pi from the repo: packages, rootless Podman Quadlets,
+# the Homepage config, backup timers and off-site sync units.
+#
+# This restores configuration only. Restoring the data volumes from backup tars
+# is a separate step and is NOT written yet (pi-restore.yml is still to do).
+#
+# Run from the control node, with the Pis in the raspberry_pi group of inventory.ini:
+#   ansible-playbook pi-rebuild.yml --ask-become-pass
+#
+# Assumes: Debian 13, user aj with sudo, SSH key login already working, and
+# the three secrets below restored to the Pi from Vaultwarden (they are not in
+# the repo):
+#   /home/aj/.ssh/oracle_pi_backup        (SSH key for the Oracle off-site host)
+#   /home/aj/backup-keys/age-recipient.txt (public age recipient)
+
+- name: Base packages, lingering and off-site sync script
+  hosts: raspberry_pi
+  become: true
+  vars:
+    pi_user: aj
+  tasks:
+    - name: Check the off-site secrets are present
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "/home/{{ pi_user }}/.ssh/oracle_pi_backup"
+        - "/home/{{ pi_user }}/backup-keys/age-recipient.txt"
+      register: offsite_secrets
+
+    - name: Stop if the off-site secrets are missing
+      ansible.builtin.fail:
+        msg: "Restore {{ item.item }} from Vaultwarden before running this playbook."
+      when: not item.stat.exists
+      loop: "{{ offsite_secrets.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Install Podman, chrony and rsync
+      ansible.builtin.apt:
+        name:
+          - podman
+          - chrony
+          - rsync
+        state: present
+        update_cache: true
+
+    - name: Enable and start chronyd
+      ansible.builtin.service:
+        name: chrony
+        state: started
+        enabled: true
+
+    - name: Enable lingering so rootless services start at boot
+      ansible.builtin.command: "loginctl enable-linger {{ pi_user }}"
+      args:
+        creates: "/var/lib/systemd/linger/{{ pi_user }}"
+
+    - name: Install the off-site sync script
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../11-proxmox-backup-disaster-recovery/configs/pi-offsite-sync.sh"
+        dest: /usr/local/sbin/pi-offsite-sync.sh
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install the off-site sync units
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../11-proxmox-backup-disaster-recovery/configs/{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - pi-offsite-sync@.service
+        - pi-offsite-sync@.timer
+      notify: Reload systemd
+
+  handlers:
+    - name: Reload systemd
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+
+
+- name: Rebuild pi5 (Vaultwarden, NPM, Homepage)
+  hosts: pi5
+  tasks:
+    - name: Create the user config directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ ansible_env.HOME }}/.config/containers/systemd"
+        - "{{ ansible_env.HOME }}/.config/systemd/user"
+        - "{{ ansible_env.HOME }}/.local/bin"
+        - "{{ ansible_env.HOME }}/backups/vaultwarden"
+
+    - name: Install the Quadlets
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../24-vaultwarden-npm-raspberry-pi5/configs/{{ item }}"
+        dest: "{{ ansible_env.HOME }}/.config/containers/systemd/{{ item }}"
+        mode: "0644"
+      loop:
+        - proxy.network
+        - npm.container
+        - vaultwarden.container
+        - homepage.container
+
+    - name: Create the Homepage config volume
+      ansible.builtin.command: podman volume create --ignore homepage-config
+      register: homepage_volume
+      changed_when: false
+
+    - name: Find the Homepage config volume path
+      ansible.builtin.command: podman volume inspect homepage-config --format "{{ '{{.Mountpoint}}' }}"
+      register: homepage_mount
+      changed_when: false
+
+    # Written before Homepage's first start, so the files stay owned by aj.
+    # If the volume was already used, the container has taken ownership of the
+    # files, and this copy will fail. Clear the old files first.
+    - name: Install the Homepage config
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../24-vaultwarden-npm-raspberry-pi5/configs/homepage/{{ item }}"
+        dest: "{{ homepage_mount.stdout }}/{{ item }}"
+        mode: "0644"
+      loop:
+        - settings.yaml
+        - services.yaml
+        - widgets.yaml
+        - bookmarks.yaml
+
+    - name: Install the Vaultwarden backup script and units
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - { src: "{{ playbook_dir }}/../24-vaultwarden-npm-raspberry-pi5/configs/vaultwarden-backup.sh", dest: "{{ ansible_env.HOME }}/.local/bin/vaultwarden-backup.sh", mode: "0755" }
+        - { src: "{{ playbook_dir }}/../24-vaultwarden-npm-raspberry-pi5/configs/vaultwarden-backup.service", dest: "{{ ansible_env.HOME }}/.config/systemd/user/vaultwarden-backup.service", mode: "0644" }
+        - { src: "{{ playbook_dir }}/../24-vaultwarden-npm-raspberry-pi5/configs/vaultwarden-backup.timer", dest: "{{ ansible_env.HOME }}/.config/systemd/user/vaultwarden-backup.timer", mode: "0644" }
+
+    - name: Start the services
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        scope: user
+        state: started
+        daemon_reload: true
+      loop:
+        - npm.service
+        - vaultwarden.service
+        - homepage.service
+
+    - name: Enable the Vaultwarden backup timer
+      ansible.builtin.systemd_service:
+        name: vaultwarden-backup.timer
+        scope: user
+        state: started
+        enabled: true
+        daemon_reload: true
+
+  post_tasks:
+    - name: Enable the off-site copy for Vaultwarden
+      ansible.builtin.systemd_service:
+        name: "pi-offsite-sync@vaultwarden.timer"
+        state: started
+        enabled: true
+        daemon_reload: true
+      become: true
+
+
+- name: Rebuild pi400 (Uptime Kuma)
+  hosts: pi400
+  tasks:
+    - name: Create the user config directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ ansible_env.HOME }}/.config/containers/systemd"
+        - "{{ ansible_env.HOME }}/.config/systemd/user"
+        - "{{ ansible_env.HOME }}/.local/bin"
+        - "{{ ansible_env.HOME }}/backups/uptime-kuma"
+
+    - name: Install the Uptime Kuma Quadlet
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../23-off-host-monitoring-raspberry-pi/configs/uptime-kuma.container"
+        dest: "{{ ansible_env.HOME }}/.config/containers/systemd/uptime-kuma.container"
+        mode: "0644"
+
+    - name: Install the Uptime Kuma backup script and units
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - { src: "{{ playbook_dir }}/../23-off-host-monitoring-raspberry-pi/configs/kuma-backup.sh", dest: "{{ ansible_env.HOME }}/.local/bin/kuma-backup.sh", mode: "0755" }
+        - { src: "{{ playbook_dir }}/../23-off-host-monitoring-raspberry-pi/configs/kuma-backup.service", dest: "{{ ansible_env.HOME }}/.config/systemd/user/kuma-backup.service", mode: "0644" }
+        - { src: "{{ playbook_dir }}/../23-off-host-monitoring-raspberry-pi/configs/kuma-backup.timer", dest: "{{ ansible_env.HOME }}/.config/systemd/user/kuma-backup.timer", mode: "0644" }
+
+    # Quadlet units are generated, so they are started, not enabled (boot comes from [Install]).
+    - name: Start Uptime Kuma
+      ansible.builtin.systemd_service:
+        name: uptime-kuma.service
+        scope: user
+        state: started
+        daemon_reload: true
+
+    - name: Enable the Uptime Kuma backup timer
+      ansible.builtin.systemd_service:
+        name: kuma-backup.timer
+        scope: user
+        state: started
+        enabled: true
+        daemon_reload: true
+
+  post_tasks:
+    - name: Enable the off-site copy for Uptime Kuma
+      ansible.builtin.systemd_service:
+        name: "pi-offsite-sync@uptime-kuma.timer"
+        state: started
+        enabled: true
+        daemon_reload: true
+      become: true
+
+
+# SSH and firewall settings checked on both Pis on 2026-12-13.
+# Needs the community.general collection: ansible-galaxy collection install community.general
+- name: Harden SSH and firewall on both Pis
+  hosts: raspberry_pi
+  become: true
+  vars:
+    # LAN ports: pi5 serves NPM (80/443/81) and SSH; pi400 serves Uptime Kuma (3001) and SSH.
+    lan_ports: "{{ [22, 80, 443] if inventory_hostname == 'pi5' else [22] }}"
+  tasks:
+    - name: Disable root login and password SSH via a drop-in
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/10-hardening.conf
+        content: |
+          PermitRootLogin no
+          PasswordAuthentication no
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload ssh
+
+    # Fails the play before the reload handler runs if the config is broken.
+    - name: Check the sshd configuration
+      ansible.builtin.command: /usr/sbin/sshd -t
+      changed_when: false
+
+    - name: Install ufw
+      ansible.builtin.apt:
+        name: ufw
+        state: present
+
+    # Rules go in before ufw is enabled, so SSH from the LAN stays reachable.
+    - name: Allow LAN access to the service ports
+      community.general.ufw:
+        rule: allow
+        direction: in
+        from_ip: 192.168.1.0/24
+        to_port: "{{ item }}"
+        proto: tcp
+      loop: "{{ lan_ports }}"
+
+    # Kuma is only reached through the Pi 5's NPM proxy, so only the Pi 5 may connect to 3001.
+    - name: Allow Uptime Kuma from the Pi 5 only
+      community.general.ufw:
+        rule: allow
+        direction: in
+        from_ip: 192.168.1.75
+        to_port: 3001
+        proto: tcp
+      when: inventory_hostname == 'pi400'
+
+    - name: Default deny incoming
+      community.general.ufw:
+        direction: incoming
+        policy: deny
+
+    - name: Default allow outgoing
+      community.general.ufw:
+        direction: outgoing
+        policy: allow
+
+    - name: Enable ufw on boot and now
+      community.general.ufw:
+        state: enabled
+
+  handlers:
+    - name: Reload ssh
+      ansible.builtin.service:
+        name: ssh
+        state: reloaded

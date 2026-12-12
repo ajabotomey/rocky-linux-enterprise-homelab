@@ -12,7 +12,7 @@
         description: Identity, Kerberos, DNS and PKI (rocky-idm01)
         icon: mdi-shield-account
     - Uptime Kuma (Pi 400):
-        href: http://192.168.1.209:3001
+        href: https://kuma.ajhomelab.com
         description: Off-host monitoring with Telegram alerts
         icon: uptime-kuma.png
 
@@ -56,6 +56,6 @@
         icon: vaultwarden.png
         siteMonitor: https://vaultwarden.ajhomelab.com
     - Nginx Proxy Manager:
-        href: http://192.168.1.75:81
+        href: https://npm.ajhomelab.com
         description: NPM admin
         icon: nginx-proxy-manager.png

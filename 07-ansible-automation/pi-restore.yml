@@ -1,0 +1,178 @@
+---
+# Restore the data volumes on the Pis from the newest encrypted backup.
+#
+# Run AFTER pi-rebuild.yml, which installs the Quadlets and timers this relies on.
+# Run from rocky-lab01, the Ansible control node.
+#
+# Before running, on rocky-lab01:
+#   1. Put the encrypted archives in archive_dir. Each Pi's off-site copy is on the
+#      Oracle VM under /backups/pi/<service>/ as <service>-*.tar.age. Copy them down
+#      with scp, using the same key you use for Oracle.
+#   2. Copy the age private key to age_key (from Vaultwarden or
+#      C:\Users\User\.age\homelab-backup.key). Delete it after the restore.
+#
+# Run:
+#   ansible-playbook pi-restore.yml \
+#     -e archive_dir=/home/aj/restore-archives \
+#     -e age_key=/home/aj/.age/homelab-backup.key
+
+- name: Decrypt the newest backup for each service on the control node
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    archive_dir: /home/aj/restore-archives
+    age_key: /home/aj/.age/homelab-backup.key
+    services:
+      - name: vaultwarden
+        host: pi5
+      - name: uptime-kuma
+        host: pi400
+    plain_dir: "/home/aj/restore-plain"
+  tasks:
+    - name: Check the age tool and key are present
+      ansible.builtin.shell: "command -v age && test -s {{ age_key }}"
+      changed_when: false
+
+    - name: Find the newest encrypted archive for each service
+      ansible.builtin.find:
+        paths: "{{ archive_dir }}"
+        patterns: "{{ item.name }}-*.tar.age"
+        file_type: file
+      loop: "{{ services }}"
+      register: found
+
+    - name: Stop if a service has no archive
+      ansible.builtin.fail:
+        msg: "No {{ item.item.name }}-*.tar.age in {{ archive_dir }}"
+      when: item.files | length == 0
+      loop: "{{ found.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+
+    - name: Create the plaintext work directory
+      ansible.builtin.file:
+        path: "{{ plain_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Decrypt the newest archive for each service
+      ansible.builtin.shell: >
+        age -d -i {{ age_key }}
+        -o {{ plain_dir }}/{{ item.item.name }}.tar
+        {{ (item.files | sort(attribute='mtime') | last).path }}
+      loop: "{{ found.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+      no_log: true
+
+    - name: Show which archives were restored
+      ansible.builtin.debug:
+        msg: "{{ item.item.name }}: {{ (item.files | sort(attribute='mtime') | last).path }}"
+      loop: "{{ found.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+
+
+- name: Restore the Vaultwarden volume on pi5
+  hosts: pi5
+  vars:
+    plain_dir: "/home/aj/restore-plain"
+    remote_tar: "/home/aj/restore/vaultwarden.tar"
+  tasks:
+    - name: Stop Vaultwarden before the import
+      ansible.builtin.systemd_service:
+        name: vaultwarden.service
+        scope: user
+        state: stopped
+
+    - name: Create the restore directory
+      ansible.builtin.file:
+        path: "{{ remote_tar | dirname }}"
+        state: directory
+        mode: "0700"
+
+    - name: Copy the decrypted archive to the Pi
+      ansible.builtin.copy:
+        src: "{{ plain_dir }}/vaultwarden.tar"
+        dest: "{{ remote_tar }}"
+        mode: "0600"
+
+    - name: Create the volume if it does not exist
+      ansible.builtin.command: podman volume create --ignore vaultwarden-data
+      changed_when: false
+
+    - name: Import the archive into the volume
+      ansible.builtin.command: podman volume import vaultwarden-data {{ remote_tar }}
+
+    - name: Remove the plaintext copy on the Pi
+      ansible.builtin.file:
+        path: "{{ remote_tar }}"
+        state: absent
+
+    - name: Start Vaultwarden again
+      ansible.builtin.systemd_service:
+        name: vaultwarden.service
+        scope: user
+        state: started
+
+
+- name: Restore the Uptime Kuma volume on pi400
+  hosts: pi400
+  vars:
+    plain_dir: "/home/aj/restore-plain"
+    remote_tar: "/home/aj/restore/uptime-kuma.tar"
+  tasks:
+    - name: Stop Uptime Kuma before the import
+      ansible.builtin.systemd_service:
+        name: uptime-kuma.service
+        scope: user
+        state: stopped
+
+    - name: Create the restore directory
+      ansible.builtin.file:
+        path: "{{ remote_tar | dirname }}"
+        state: directory
+        mode: "0700"
+
+    - name: Copy the decrypted archive to the Pi
+      ansible.builtin.copy:
+        src: "{{ plain_dir }}/uptime-kuma.tar"
+        dest: "{{ remote_tar }}"
+        mode: "0600"
+
+    - name: Create the volume if it does not exist
+      ansible.builtin.command: podman volume create --ignore uptime-kuma-data
+      changed_when: false
+
+    - name: Import the archive into the volume
+      ansible.builtin.command: podman volume import uptime-kuma-data {{ remote_tar }}
+
+    - name: Remove the plaintext copy on the Pi
+      ansible.builtin.file:
+        path: "{{ remote_tar }}"
+        state: absent
+
+    - name: Start Uptime Kuma again
+      ansible.builtin.systemd_service:
+        name: uptime-kuma.service
+        scope: user
+        state: started
+
+
+- name: Remove plaintext archives and the age key from the control node
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    plain_dir: "/home/aj/restore-plain"
+    age_key: "{{ age_key | default('/home/aj/.age/homelab-backup.key') }}"
+  tasks:
+    - name: Delete the decrypted archives
+      ansible.builtin.file:
+        path: "{{ plain_dir }}"
+        state: absent
+
+    - name: Remind to delete the age key
+      ansible.builtin.debug:
+        msg: "Restore finished. Delete the age key when you are done: rm {{ age_key }}"
