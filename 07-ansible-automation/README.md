@@ -18,9 +18,15 @@ Manual configuration across multiple servers introduces configuration drift and 
 
 ## Troubleshooting & Operational Notes
 * **`ansible-core` Collections:** Installed `ansible.posix` via `ansible-galaxy collection install ansible.posix` since `ansible-core` ships only with `ansible.builtin` modules.
-* **Pi Playbook Collections:** `pi-rebuild.yml` needs `community.general` (`ansible-galaxy collection install community.general`). Run `ansible-playbook --syntax-check` on both Pi playbooks before a real run. Neither playbook has been run against the Pis yet.
+* **Pi Playbook Collections:** `pi-rebuild.yml` needs `community.general` (`ansible-galaxy collection install community.general`). Run `ansible-playbook --syntax-check` on both Pi playbooks before a real run. Both Pis have been rebuilt with `pi-rebuild.yml`, after a `--check --diff` pass (see Pi Rebuild Verification below). `pi-restore.yml` has not been run against live archives.
 * **Restore Scope:** `pi-restore.yml` restores only the Vaultwarden and Uptime Kuma volumes. Configs come from `pi-rebuild.yml`, and the Pi 5 secrets still come from Vaultwarden.
 * **Dry-Run (`--check`) Caveat:** Running `--check` before `ansible-ops` existed failed on `ansible.posix.authorized_key` because the preceding `user` task only simulated user creation; running live first resolved the dependency and allowed clean `--check` and idempotency passes afterward.
+
+## Pi Rebuild Verification
+* **Pi 400 (`pi400`):** `--check --diff` ran with `ok=20 changed=6 failed=0`. The real run reported `ok=24 changed=6 failed=0 skipped=1`. Afterwards root login and password SSH were off, ufw was active with SSH allowed from the LAN and port 3001 from the Pi 5, chrony was synced, Uptime Kuma was active, and the backup and off-site timers were active. `https://kuma.ajhomelab.com` loads.
+* **Pi 5 (`pi5`):** `--check --diff` ran with `ok=22 changed=9 failed=0`. The real run reported `ok=26 changed=9 failed=0 skipped=2`. Afterwards lingering was enabled for `aj`, root login and password SSH were off, ufw allowed 22, 80 and 443 from the LAN only, the Vaultwarden, NPM and Homepage containers were running, and the Vaultwarden off-site timer was active. Vaultwarden, Homepage and `https://npm.ajhomelab.com` load from the LAN.
+* **Check mode:** the service and timer tasks are skipped under `--check` because they depend on packages installed in the same run. The check results show what would change, not a full preview.
+* **Remote SSH:** the Pi 5 accepts key logins over the WireGuard tunnel. See [Lab 22](../22-wireguard-vpn-network-segmentation/README.md).
 
 ## Proof of Work
 * **Ansible Configuration:** [`ansible.cfg`](./ansible.cfg)

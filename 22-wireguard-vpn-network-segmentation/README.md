@@ -61,6 +61,12 @@ ping -c 3 192.168.1.219   # FreeIPA
 
 From the PC, `https://192.168.1.50:8006` loads with the tunnel active.
 
+### Phone SSH to the Pi 5 through the hub
+
+Tested from a phone on mobile data with Wi-Fi off and `192.168.1.0/24` in its `AllowedIPs`. The Pi 5 accepted the phone's key, and the connection showed up in the journal from `192.168.1.166`, rocky-lab01's LAN address.
+
+The masquerade on rocky-lab01 is what makes this work. The Pi's ufw allows SSH only from `192.168.1.0/24`, so a tunnel connection that reached the Pi with its `10.200.0.x` source would be blocked. If SSH through the tunnel stops working, check `sudo firewall-cmd --zone=public --query-masquerade` on rocky-lab01 first.
+
 ## Issues Found & Fixed
 
 * **Spoke WireGuard fails on boot.** `wg-quick` ran its firewalld PostUp before firewalld was ready, so `wg0` was removed. Fixed with the permanent rules above and the service-ordering drop-in.
