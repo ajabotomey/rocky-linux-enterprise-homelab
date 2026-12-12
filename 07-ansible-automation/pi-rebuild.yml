@@ -3,10 +3,12 @@
 # the Homepage config, backup timers and off-site sync units.
 #
 # This restores configuration only. Restoring the data volumes from backup tars
-# is a separate step and is NOT written yet (pi-restore.yml is still to do).
+# is a separate step, pi-restore.yml, run from rocky-lab01 after this playbook.
 #
 # Run from the control node, with the Pis in the raspberry_pi group of inventory.ini:
 #   ansible-playbook pi-rebuild.yml --ask-become-pass
+# Check mode (--check) skips the service tasks, which need the packages and units
+# that a real run installs first.
 #
 # Assumes: Debian 13, user aj with sudo, SSH key login already working, and
 # the three secrets below restored to the Pi from Vaultwarden (they are not in
@@ -50,6 +52,7 @@
         name: chrony
         state: started
         enabled: true
+      when: not ansible_check_mode
 
     - name: Enable lingering so rootless services start at boot
       ansible.builtin.command: "loginctl enable-linger {{ pi_user }}"
@@ -111,11 +114,13 @@
       ansible.builtin.command: podman volume create --ignore homepage-config
       register: homepage_volume
       changed_when: false
+      check_mode: false
 
     - name: Find the Homepage config volume path
       ansible.builtin.command: podman volume inspect homepage-config --format "{{ '{{.Mountpoint}}' }}"
       register: homepage_mount
       changed_when: false
+      check_mode: false
 
     # Written before Homepage's first start, so the files stay owned by aj.
     # If the volume was already used, the container has taken ownership of the
@@ -151,6 +156,7 @@
         - npm.service
         - vaultwarden.service
         - homepage.service
+      when: not ansible_check_mode
 
     - name: Enable the Vaultwarden backup timer
       ansible.builtin.systemd_service:
@@ -159,6 +165,7 @@
         state: started
         enabled: true
         daemon_reload: true
+      when: not ansible_check_mode
 
   post_tasks:
     - name: Enable the off-site copy for Vaultwarden
@@ -168,6 +175,7 @@
         enabled: true
         daemon_reload: true
       become: true
+      when: not ansible_check_mode
 
 
 - name: Rebuild pi400 (Uptime Kuma)
@@ -207,6 +215,7 @@
         scope: user
         state: started
         daemon_reload: true
+      when: not ansible_check_mode
 
     - name: Enable the Uptime Kuma backup timer
       ansible.builtin.systemd_service:
@@ -215,6 +224,7 @@
         state: started
         enabled: true
         daemon_reload: true
+      when: not ansible_check_mode
 
   post_tasks:
     - name: Enable the off-site copy for Uptime Kuma
@@ -224,6 +234,7 @@
         enabled: true
         daemon_reload: true
       become: true
+      when: not ansible_check_mode
 
 
 # SSH and firewall settings checked on both Pis on 2026-12-13.
@@ -250,6 +261,7 @@
     - name: Check the sshd configuration
       ansible.builtin.command: /usr/sbin/sshd -t
       changed_when: false
+      check_mode: false
 
     - name: Install ufw
       ansible.builtin.apt:
