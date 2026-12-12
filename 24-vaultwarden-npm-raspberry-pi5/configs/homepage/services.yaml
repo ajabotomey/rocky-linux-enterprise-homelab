@@ -22,10 +22,6 @@
         description: Dashboards
         icon: grafana.png
         siteMonitor: http://192.168.1.166:3000
-    - Grafana dashboard (rocky-lab01):
-        href: http://192.168.1.166:3000/d/rYdddlPWk
-        description: Lab 10 node metrics on rocky-lab01
-        icon: grafana.png
     - Prometheus:
         href: http://192.168.1.166:9091
         description: Metrics
@@ -36,6 +32,11 @@
         description: Alert routing
         icon: alertmanager.png
         siteMonitor: http://192.168.1.166:9093
+
+    - Grafana dashboard (rocky-lab01):
+        href: http://192.168.1.166:3000/d/rYdddlPWk
+        description: Lab 10 node metrics on rocky-lab01
+        icon: grafana.png
 
 - Development:
     - Gitea:
