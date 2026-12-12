@@ -46,8 +46,8 @@ flowchart TB
 
         subgraph PIS["Raspberry Pis (outside Proxmox)"]
             direction TB
-            PI5["Raspberry Pi 5 · 192.168.1.75 (Debian 13)<br/>Nginx Proxy Manager (:80/:443 · admin :81 localhost)<br/>Vaultwarden 1.37.5 · vaultwarden.ajhomelab.com<br/>Nightly backup (03:30 GMT)"]
-            PI4["Raspberry Pi 400 · ajhomelab-node2 · 192.168.1.209 (Wi-Fi, may change)<br/>Uptime Kuma 2.x (:3001)<br/>Off-host monitors · Telegram alerts · nightly backup (03:00)"]
+            PI5["Raspberry Pi 5 · 192.168.1.75 (Debian 13)<br/>Nginx Proxy Manager (:80/:443 · admin at npm.ajhomelab.com)<br/>Vaultwarden 1.37.5 · vaultwarden.ajhomelab.com<br/>Nightly backup (03:30 GMT) · ufw LAN-only"]
+            PI4["Raspberry Pi 400 · ajhomelab-node2 · 192.168.1.209 (Wi-Fi, may change)<br/>Uptime Kuma 2.x at kuma.ajhomelab.com (:3001 from Pi 5 only)<br/>Off-host monitors · Telegram alerts · nightly backup (03:00)"]
         end
     end
 
@@ -107,8 +107,9 @@ Remote access uses only the WireGuard port (`51820/udp`). No service is port-for
   * `rocky-lab01.lab.local` (`192.168.1.166`) — Compute/Application Server, WireGuard VPN Gateway, PostgreSQL Database Host, OpenBao Secrets Vault, TLS Reverse Proxy, Ansible Control Node, Packer & OpenTofu Workstation, Gitea CI/CD Hub, Observability Stack & k3s Node
   * `rocky-nfs01.lab.local` (`192.168.1.41`) — Centralized Kerberized NFSv4 Storage & Backup Server
   * `rocky-idm01.lab.local` (`192.168.1.219`) — FreeIPA (IdM) Domain Controller (LDAP + Kerberos + DNS + Dogtag PKI CA)
-* **Raspberry Pi 5** (`192.168.1.75`, Debian 13) — Nginx Proxy Manager as the TLS front door for home services, Vaultwarden password manager (Lab 24)
-* **Raspberry Pi 400** (`ajhomelab-node2`, `192.168.1.209` over Wi-Fi, DHCP so it may change) — Off-host Uptime Kuma monitor with Telegram alerts, so it keeps watching when the lab is down (Lab 23)
+* **Raspberry Pi 5** (`192.168.1.75`, Debian 13) — Nginx Proxy Manager as the TLS front door for home services, with its admin UI at `https://npm.ajhomelab.com`, and the Vaultwarden password manager (Lab 24)
+* **Raspberry Pi 400** (`ajhomelab-node2`, `192.168.1.209` over Wi-Fi, DHCP so it may change) — Off-host Uptime Kuma monitor at `https://kuma.ajhomelab.com` with Telegram alerts, so it keeps watching when the lab is down (Lab 23)
+* **Raspberry Pi rebuild and restore** — Ansible playbooks in `07-ansible-automation/` rebuild both Pis from this repo and restore their data from the encrypted off-site backups (Lab 07)
 * **Core Focus:** RHCSA/RHCE-aligned systems administration, SELinux enforcement, LVM & Kerberized NFSv4 storage, PostgreSQL administration & DR, OpenBao secrets management, WireGuard VPN & `firewalld` segmentation, systemd, rootless Podman, k3s container orchestration, Ansible automation, FreeIPA centralized identity & PKI, Nginx TLS reverse proxy, Nginx Proxy Manager with Let's Encrypt DNS-01, Vaultwarden, Prometheus/Grafana observability, Alertmanager incident response, Uptime Kuma off-host monitoring, Loki centralized logging, host security monitoring (`auditd`/`Fail2ban`/`AIDE`), Proxmox backup/DR, Packer golden images, OpenTofu Infrastructure as Code, and Gitea Actions CI/CD.
 
 ## Completed Labs & Skills Matrix

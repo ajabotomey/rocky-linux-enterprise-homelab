@@ -7,18 +7,25 @@ Manual configuration across multiple servers introduces configuration drift and 
 * **Control Node:** `rocky-lab01.lab.local` running `ansible-core` + `ansible.posix` over Ed25519 SSH
 * **Managed Fleet:** `web_compute` (`rocky-lab01`) and `storage` (`rocky-nfs01`) grouped under `enterprise_fleet`
 * **Key Modules:** `ansible.builtin.dnf`, `service`, `user`, `copy` (with `visudo -cf`), `lineinfile` (with `sshd -t`), and `ansible.posix.authorized_key`
+* **Raspberry Pis:** `pi5` (`192.168.1.75`) and `pi400` (`192.168.1.209`) in the `raspberry_pi` group. Rootless Podman Quadlets are managed as user services with `ansible.builtin.systemd_service` (`scope: user`). The firewall uses `community.general.ufw`.
 
 ## Implementation Summary
 1. **Inventory & Config:** Created [`ansible.cfg`](./ansible.cfg) and [`inventory.ini`](./inventory.ini) organizing nodes by functional role, then transitioned `remote_user` to the newly provisioned `ansible-ops` service account for unattended `NOPASSWD` automation.
 2. **Safe Configuration Validation:** Used `validate: "/usr/sbin/visudo -cf %s"` for `/etc/sudoers.d/` and `validate: "/usr/sbin/sshd -t -f %s"` before reloading `sshd` via a handler—preventing syntax errors from locking out administrators.
 3. **Idempotency Verification:** Executed `site-baseline.yml` twice back-to-back, confirming `changed=0` on the second pass across all managed nodes.
+4. **Raspberry Pi rebuild:** [`pi-rebuild.yml`](./pi-rebuild.yml) rebuilds both Pis from this repo. Play 1 installs Podman, chrony and rsync, enables lingering, and installs the off-site sync script and timers. Play 2 rebuilds the Pi 5 (NPM, Vaultwarden, Homepage) and Play 3 rebuilds the Pi 400 (Uptime Kuma). Each copies its Quadlets, backup script and timers, then starts the services and enables the backup timers. Play 4 hardens SSH (`PermitRootLogin no`, `PasswordAuthentication no`, `sshd -t` before reload) and sets `ufw` so only the LAN can reach SSH. Port `81` is closed to the LAN on the Pi 5, and port `3001` on the Pi 400 is open only from the Pi 5.
+5. **Raspberry Pi restore:** [`pi-restore.yml`](./pi-restore.yml) runs from the control node after the rebuild. It decrypts the newest off-site `.tar.age` archive for each service with the age key on the control node, copies it to the matching Pi, stops the service, imports the archive into its volume, restarts the service, and deletes the plaintext copies. Put the archives in `/home/aj/restore-archives`, and copy the age key to `/home/aj/.age/homelab-backup.key`. Delete the key after the run.
 
 ## Troubleshooting & Operational Notes
 * **`ansible-core` Collections:** Installed `ansible.posix` via `ansible-galaxy collection install ansible.posix` since `ansible-core` ships only with `ansible.builtin` modules.
+* **Pi Playbook Collections:** `pi-rebuild.yml` needs `community.general` (`ansible-galaxy collection install community.general`). Run `ansible-playbook --syntax-check` on both Pi playbooks before a real run. Neither playbook has been run against the Pis yet.
+* **Restore Scope:** `pi-restore.yml` restores only the Vaultwarden and Uptime Kuma volumes. Configs come from `pi-rebuild.yml`, and the Pi 5 secrets still come from Vaultwarden.
 * **Dry-Run (`--check`) Caveat:** Running `--check` before `ansible-ops` existed failed on `ansible.posix.authorized_key` because the preceding `user` task only simulated user creation; running live first resolved the dependency and allowed clean `--check` and idempotency passes afterward.
 
 ## Proof of Work
 * **Ansible Configuration:** [`ansible.cfg`](./ansible.cfg)
 * **Host Inventory:** [`inventory.ini`](./inventory.ini)
 * **Baseline Hardening Playbook:** [`site-baseline.yml`](./site-baseline.yml)
+* **Raspberry Pi Rebuild Playbook:** [`pi-rebuild.yml`](./pi-rebuild.yml)
+* **Raspberry Pi Restore Playbook:** [`pi-restore.yml`](./pi-restore.yml)
 * **Fleet Verification & Idempotency Output:** [`verification-output.txt`](./verification-output.txt)

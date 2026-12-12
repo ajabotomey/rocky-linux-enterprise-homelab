@@ -10,6 +10,7 @@ Labs 10 and 14 monitor the homelab from inside it. If `rocky-lab01` goes down, s
 ## Architecture
 * **Monitor host (`ajhomelab-node2`, Raspberry Pi 400):** Raspberry Pi OS 64-bit on Wi-Fi, with key-only SSH (`PasswordAuthentication no` in `/etc/ssh/sshd_config.d/00-keys-only.conf`). Wired Ethernet is unavailable until a switch with spare ports is added.
 * **Uptime Kuma 2.x:** a rootless Podman Quadlet (`uptime-kuma.container`) using `docker.io/louislam/uptime-kuma:2`, port `3001`, data in a named volume, `Restart=always`. Lingering is enabled, so it runs without a login session.
+* **Access:** Kuma is served over HTTPS at `https://kuma.ajhomelab.com`, through the NPM proxy on the Pi 5. Port `3001` is open in `ufw` only from the Pi 5 (`192.168.1.75`), so plain HTTP is not reachable from the LAN.
 * **Alert channel:** a Telegram bot. The bot token and chat ID are stored only in Uptime Kuma.
 * **Monitors:** Proxmox web UI (HTTPS, self-signed certificate ignored), `rocky-lab01` SSH and Grafana, `rocky-nfs01` SSH and NFS (`2049`), `rocky-idm01` SSH, a Raspberry Pi 5 SSH check, and the monitor host's own dashboard.
 
@@ -22,6 +23,7 @@ Why a separate host: the monitor has to run on different hardware, with its own 
 4. **Monitors:** eight were created, and each was confirmed up before alerts were configured.
 5. **Telegram alerts:** a bot was created with BotFather, the chat was started by sending the bot a message, and the chat ID was read from `getUpdates`. Both values were entered in Kuma's Telegram notification, with **Default enabled** and **Apply on all existing monitors** set.
 6. **Phone delivery:** Telegram delivered pushes once Android battery optimisation was set to Unrestricted for Telegram and Telegram was removed from the sleeping-app lists. The lock screen then showed alert text after Telegram's per-app lock-screen setting was set to Show always.
+7. **HTTPS and firewall:** Kuma was first reached over plain HTTP at `http://192.168.1.209:3001`. A proxy host for `kuma.ajhomelab.com` forwards to `http://192.168.1.209:3001` on the Pi 5's NPM, with Force SSL and the wildcard certificate. Kuma loads over HTTPS, and the Kuma dashboard still works. `ufw` on this Pi allows SSH from `192.168.1.0/24` and port `3001` only from `192.168.1.75`. The Homepage Kuma card links to the HTTPS address. The same rule is in [`../07-ansible-automation/pi-rebuild.yml`](../07-ansible-automation/pi-rebuild.yml).
 
 ## Backups
 Kuma's state is a SQLite database inside the `uptime-kuma-data` volume, so a bad upgrade or a deleted volume would lose every monitor and the Telegram settings. A systemd user timer now exports that volume to a dated tar each day.
@@ -29,7 +31,7 @@ Kuma's state is a SQLite database inside the `uptime-kuma-data` volume, so a bad
 * **Script:** [`configs/kuma-backup.sh`](./configs/kuma-backup.sh) stops Kuma, runs `podman volume export` to `~/backups/uptime-kuma/`, keeps the newest seven tars, and restarts Kuma. An `EXIT` trap restarts it even if the export fails, so a failed backup can't leave the monitor stopped.
 * **Schedule:** [`configs/kuma-backup.service`](./configs/kuma-backup.service) and [`configs/kuma-backup.timer`](./configs/kuma-backup.timer) run it daily at 03:00. `Persistent=true` runs a missed backup at the next boot.
 * **Restore test:** a test tar was restored into a scratch volume (`uptime-kuma-restore`) and read with a read-only SQLite query. The database passed `PRAGMA integrity_check`, with 8 monitors and 1 notification, matching the live instance. The scratch volume was then removed. Kuma itself was not started from the restore, so the copy could not send alerts.
-* **Off-Pi copy:** the tars are on the Pi's SD card, which would not survive a card failure. The newest copies were copied by hand to an external drive on the admin PC with `scp`. This step is manual.
+* **Off-Pi copy:** the tars are on the Pi's SD card, which would not survive a card failure. `pi-offsite-sync@uptime-kuma.timer` (04:30) now encrypts the newest tar with `age` and copies it to the Oracle VM under `/backups/pi/uptime-kuma/`. The playbook installs it. The earlier copies to an external drive on the admin PC were made by hand with `scp`, and that step is still manual.
 
 ## Alert Path Trials
 An ntfy.sh alert path was tried first. Messages were accepted by the server and appeared in the app, but a Samsung Galaxy S24+ did not show them as push notifications, even after the battery and background-data changes. Telegram was used instead, because its push delivery worked on the same phone. Public ntfy.sh routes alert text through a third party, and so does Telegram, so that trade-off applies to both.
@@ -50,5 +52,6 @@ An ntfy.sh alert path was tried first. Messages were accepted by the server and 
 
 ## Follow-Ups
 * Connect the monitor host's `eth0` once a switch with spare ports is added.
-* Automate copying the Kuma backups off the Pi. The external-drive copy is still done by hand.
+* Confirm that the `pi-offsite-sync@uptime-kuma.timer` runs succeed. The Oracle copy is now automated, but the first run has not been checked yet.
+* The external-drive copy on the admin PC is still done by hand.
 * Replace the Telegram bot token if it was ever pasted into a shared place.
