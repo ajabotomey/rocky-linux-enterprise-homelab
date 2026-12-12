@@ -1,0 +1,123 @@
+---
+# Restores one Podman volume on a Pi from the decrypted archive on the control node.
+# Included by pi-restore.yml. Expects these variables from the play:
+#   service        e.g. vaultwarden (volume is <service>-data, unit is <service>.service)
+#   expected_file  a file that must exist in the restored volume, e.g. db.sqlite3
+#   plain_dir      where the decrypted archive is on the control node
+#   dry_run        true: import into a scratch volume only
+
+- name: Set the paths for this restore
+  ansible.builtin.set_fact:
+    volume: "{{ service }}-data"
+    target_volume: "{{ service ~ '-data-restore-test' if (dry_run | bool) else service ~ '-data' }}"
+    remote_tar: "/home/aj/restore/{{ service }}.tar"
+    safety_tar: "/home/aj/restore-safety/{{ service }}-data-{{ ansible_date_time.iso8601_basic_short }}.tar"
+
+- name: Create the restore and safety directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0700"
+  loop:
+    - /home/aj/restore
+    - /home/aj/restore-safety
+
+- name: Restore the volume (block)
+  block:
+    - name: Stop the service before the restore
+      ansible.builtin.systemd_service:
+        name: "{{ service }}.service"
+        scope: user
+        state: stopped
+      when: not (dry_run | bool)
+
+    - name: Save the current volume so it can be put back
+      ansible.builtin.command: podman volume export {{ volume }} --output {{ safety_tar }}
+      when: not (dry_run | bool)
+
+    - name: Copy the decrypted archive to the Pi
+      ansible.builtin.copy:
+        src: "{{ plain_dir }}/{{ service }}.tar"
+        dest: "{{ remote_tar }}"
+        mode: "0600"
+
+    - name: Remove an old scratch volume from a previous dry run
+      ansible.builtin.command: podman volume rm --force {{ target_volume }}
+      when: dry_run | bool
+      changed_when: false
+      failed_when: false
+
+    - name: Remove the live volume so the backup replaces it
+      ansible.builtin.command: podman volume rm {{ volume }}
+      when: not (dry_run | bool)
+
+    - name: Create the target volume
+      ansible.builtin.command: podman volume create {{ target_volume }}
+
+    - name: Import the archive into the target volume
+      ansible.builtin.command: podman volume import {{ target_volume }} {{ remote_tar }}
+
+    - name: Find where the target volume is stored
+      ansible.builtin.command: podman volume inspect {{ target_volume }}
+      register: inspect_out
+      changed_when: false
+
+    - name: Check the expected file is in the restored volume
+      ansible.builtin.stat:
+        path: "{{ (inspect_out.stdout | from_json)[0].Mountpoint }}/{{ expected_file }}"
+      register: restored_file
+
+    - name: Stop if the expected file is missing
+      ansible.builtin.assert:
+        that:
+          - restored_file.stat.exists
+        fail_msg: "{{ expected_file }} not found in {{ target_volume }}. The archive may not be the expected layout."
+
+    - name: Remove the scratch volume after the dry run
+      ansible.builtin.command: podman volume rm {{ target_volume }}
+      when: dry_run | bool
+
+    - name: Start the service again
+      ansible.builtin.systemd_service:
+        name: "{{ service }}.service"
+        scope: user
+        state: started
+      when: not (dry_run | bool)
+
+  rescue:
+    - name: Remove the scratch volume if this was a dry run
+      ansible.builtin.command: podman volume rm --force {{ target_volume }}
+      when: dry_run | bool
+      changed_when: false
+      failed_when: false
+
+    - name: Check whether the live volume still exists
+      ansible.builtin.command: podman volume exists {{ volume }}
+      register: live_exists
+      changed_when: false
+      failed_when: false
+
+    - name: Check whether the saved copy was made
+      ansible.builtin.stat:
+        path: "{{ safety_tar }}"
+      register: safety_file
+
+    - name: Put the saved copy back if the live volume was removed
+      ansible.builtin.shell: podman volume create {{ volume }} && podman volume import {{ volume }} {{ safety_tar }}
+      when:
+        - not (dry_run | bool)
+        - safety_file.stat.exists
+        - live_exists.rc != 0
+
+    - name: Report the failure
+      ansible.builtin.fail:
+        msg: >-
+          Restore of {{ service }} failed. See the errors above.
+          The service was not restarted by this run if it was stopped; start it once the data is confirmed.
+          Saved copy of the old volume, if made: {{ safety_tar }}
+
+  always:
+    - name: Delete the decrypted archive from the Pi
+      ansible.builtin.file:
+        path: "{{ remote_tar }}"
+        state: absent
