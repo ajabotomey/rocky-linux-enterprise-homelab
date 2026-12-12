@@ -1,0 +1,8 @@
+[Unit]
+Description=Encrypt and copy newest vzdump archives to Oracle off-site host
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/offsite-sync.sh

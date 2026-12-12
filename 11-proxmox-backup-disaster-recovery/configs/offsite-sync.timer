@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly off-site backup copy (runs after the vzdump window)
+
+[Timer]
+# Set this to a time after your vzdump job finishes.
+OnCalendar=*-*-* 05:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

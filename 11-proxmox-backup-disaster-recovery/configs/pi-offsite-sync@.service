@@ -1,0 +1,9 @@
+[Unit]
+Description=Encrypt and copy %i backup to Oracle off-site host
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=aj
+ExecStart=/usr/local/sbin/pi-offsite-sync.sh %i
