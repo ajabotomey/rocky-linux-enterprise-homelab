@@ -22,3 +22,6 @@ total 4.0K
   3 | rocky-idm01.lab.local | FreeIPA Identity, DNS & PKI CA          | 192.168.1.219 | 2026-12-06 01:25:01.568552+10
 (3 rows)
 
+NOTE: This is a point-in-time capture from the 2026-12-06 run. rocky-nfs01's
+current address is 192.168.1.41 (the row above showed 192.168.1.167 at that time).
+
