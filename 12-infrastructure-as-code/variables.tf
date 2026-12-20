@@ -35,7 +35,7 @@ variable "target_vm_name" {
 
 variable "ci_user" {
   description = "Login user created by cloud-init"
-  type	      = string
+  type        = string
   default     = "aj"
 }
 
