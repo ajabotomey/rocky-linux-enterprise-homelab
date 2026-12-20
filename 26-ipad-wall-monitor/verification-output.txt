@@ -37,5 +37,8 @@ after root+try_files fix  -> page loads on Safari 16.6
 tuned.service failed (boot timeout) on rocky-nfs01 and rocky-idm01; pki-tomcatd@pki-tomcat
 failed on rocky-idm01 (start-pre timeout). Restarted; alerts cleared.
 
+== Telegram ==
+Test alert Lab26Test posted to Alertmanager :9093; Telegram message received on phone 2026-12-20 7:26 PM (user screenshot). Resolved message not checked.
+
 == Not verified ==
-Telegram delivery (no message sent), Alertmanager-stall drill, Task 7 deploy dry run/rollback.
+Alertmanager-stall drill, Task 7 deploy dry run/rollback.

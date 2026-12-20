@@ -37,8 +37,8 @@ Kuma still runs the HTTP and TCP checks for individual services. The page reads 
 ## Known gap
 Alertmanager runs on `rocky-lab01`. If that host dies, no Telegram alert is sent. The iPad shows red within 60 s, but nobody is looking at it. Off-host alerting (Lab 23's Pi) would close this.
 
-## Telegram: configured, not verified
-`alertmanager.yml` has a Telegram receiver, validated by `amtool check-config` in CI. **A real message was never sent**, so delivery to a phone is untested. The bot token belongs in `~/observability/alertmanager/config/telegram_token` on `rocky-lab01` (mode 600, read by `bot_token_file`). The committed `chat_id` is the placeholder `1`; the real one lives on the host and in the Gitea secret `TELEGRAM_CHAT_ID`. Never commit either.
+## Telegram: verified
+`alertmanager.yml` has a Telegram receiver, validated by `amtool check-config` in CI. A real test alert (`Lab26Test`, posted to Alertmanager's API) reached the phone on 2026-12-20. The bot is the one Uptime Kuma already uses: the token and chat ID were copied from Kuma's database to the host over ssh, never shown or typed. The token belongs in `~/observability/alertmanager/config/telegram_token` on `rocky-lab01` (mode 600, read by `bot_token_file`). The committed `chat_id` is the placeholder `1`; the real one lives on the host and in the Gitea secret `TELEGRAM_CHAT_ID`. Never commit either.
 
 ## Security
 - Plain HTTP on the LAN. `ufw` on the Pi 400 admits port 8080 only from the iPad.
