@@ -14,9 +14,11 @@ jobs:
     runs-on: rocky-host
     steps:
       - name: Check out repository from local Gitea
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
           rm -rf repo
-          git clone --depth 1 --branch ${{ github.ref_name }} http://localhost:3030/aj/enterprise-homelab-ci.git repo
+          git clone --depth 1 --branch "$REF_NAME" http://localhost:3030/aj/enterprise-homelab-ci.git repo
           cd repo && ls -la
 
       - name: Validate Ansible Playbook Syntax
@@ -66,9 +68,10 @@ jobs:
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           rm -rf repo
-          git clone --depth 1 --branch ${{ github.ref_name }} http://localhost:3030/aj/enterprise-homelab-ci.git repo
+          git clone --depth 1 --branch "$REF_NAME" http://localhost:3030/aj/enterprise-homelab-ci.git repo
           cd repo
           KEY=$(mktemp); chmod 600 $KEY; trap 'rm -f $KEY' EXIT
           printf '%s\n' "$DEPLOY_SSH_KEY" > $KEY
