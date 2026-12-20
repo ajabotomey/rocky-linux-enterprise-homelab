@@ -1,0 +1,69 @@
+# Lab 26: iPad Wall Monitor
+
+> **Folder name:** this repo already has `26-log-analysis-failed-logins` (in planning). Renumber one of them before merging.
+
+## Scenario & Objective
+An old iPad 5th gen (A9, 2 GB RAM, iPadOS 16.7, Safari 16) is mounted as a status wall for the whole homelab. It shows one banner (green, amber or red), a card per host (CPU, RAM, disk, uptime, a one-hour CPU sparkline) and a list of what needs attention. Uptime Kuma alone was rejected: it only knows if a service answers, not how a host is doing.
+
+## Architecture
+```
+iPad (Safari 16) --HTTP:8080--> Pi 400 nginx (Quadlet, host network)
+                                  |-- /prom/api/v1/query*  -> rocky-lab01:9091 (Prometheus)
+                                  |-- /am/api/v2/alerts    -> rocky-lab01:9093 (Alertmanager)
+                                  `-- /kuma/metrics        -> 127.0.0.1:3001  (Kuma; key added by nginx)
+```
+| Part | Where | Notes |
+|------|-------|-------|
+| `index.html`, `monitor.js` | Pi 400 `~/wall-monitor/` | Plain JS, no framework. Polls every 15 s. Decision logic is in `monitor.js` and tested under node (`monitor.test.js`). |
+| `nginx.conf.template` | Pi 400 | Allowlist: only the three paths above plus `/`; everything else is 404. The Kuma key is injected from `/etc/wall-monitor.env` and never reaches the iPad. |
+| `wall-monitor.container` | Pi 400 | Rootless Quadlet, `nginx:stable`, read-only mounts. |
+| `alertmanager.yml` | `rocky-lab01` | Adds a Telegram receiver (phone alerts only; the iPad has no sound). |
+| `deploy-wall-monitor.yml` | Ansible | Manual deploy from Gitea; rolls the Alertmanager config back on failure. |
+
+The page runs on the Pi 400, not on the machines it monitors, so it keeps working when `rocky-lab01` is down.
+
+### Banner rules
+| Banner | When |
+|--------|------|
+| Red | Prometheus or Alertmanager data is older than 60 s, or has never loaded |
+| Amber | No hosts reported, any alert firing, a host down, a Kuma monitor down, or Kuma unreachable (401, timeout, older than 60 s) |
+| Green | None of the above |
+
+An empty `up` result is never green. A host with `up == 0` shows DOWN, not "0 %". Only node_exporter targets (`:9100`) become host cards.
+
+## What Kuma still does
+Kuma still runs the HTTP and TCP checks for individual services. The page reads its `/metrics` and lists monitors that are down.
+
+## Known gap
+Alertmanager runs on `rocky-lab01`. If that host dies, no Telegram alert is sent. The iPad shows red within 60 s, but nobody is looking at it. Off-host alerting (Lab 23's Pi) would close this.
+
+## Telegram: configured, not verified
+`alertmanager.yml` has a Telegram receiver, validated by `amtool check-config` in CI. **A real message was never sent**, so delivery to a phone is untested. The bot token belongs in `~/observability/alertmanager/config/telegram_token` on `rocky-lab01` (mode 600, read by `bot_token_file`). The committed `chat_id` is the placeholder `1`; the real one lives on the host and in the Gitea secret `TELEGRAM_CHAT_ID`. Never commit either.
+
+## Security
+- Plain HTTP on the LAN. `ufw` on the Pi 400 admits port 8080 only from the iPad.
+- The iPad's address, `192.168.1.97`, must be DHCP-reserved, or the rule goes stale.
+- Kuma key: `/etc/wall-monitor.env` on the Pi 400, owned by `aj`, mode 600 (a rootless Quadlet reads it as `aj`, so root-only would break it; any process running as `aj` can read it).
+```bash
+sudo ufw allow from 192.168.1.97 to any port 8080 proto tcp
+sudo ufw status | grep 8080
+```
+
+## After OPNsense (VLAN rules)
+| From | To | Port |
+|------|----|------|
+| iPad | Pi 400 | 8080/tcp |
+| Pi 400 | `rocky-lab01` | 9091/tcp, 9093/tcp |
+
+## iPad setup
+1. Settings, Display & Brightness, Auto-Lock: **Never**. Safari pauses page timers when the iPad locks, and a sleeping wall monitor can't turn red.
+2. Open the page, then Settings, Accessibility, Guided Access: on, so a touch can't leave the page.
+3. Leave the iPad on power.
+
+## CI/CD
+`.gitea/workflows/infra-validation.yml` runs the node self-test, validates the Alertmanager config with `amtool`, and syntax-checks the playbook. The deploy job runs only on manual trigger. (Remove the temporary branch trigger `lab26-ipad-wall-monitor` from `push.branches` before merge.)
+
+## Lessons
+- nginx `alias` on `location = /` makes the index module look for `index.htmlindex.html` and return 500. Use `root` plus `try_files`. nginx logs it at `[alert]`, so `grep -i error` misses it.
+- `amtool` rejects `chat_id: 0` as missing; the placeholder is `1`.
+- The page found real failures on day one: `tuned` timed out at boot on two hosts, and the FreeIPA CA (`pki-tomcatd`) was down on `rocky-idm01`.

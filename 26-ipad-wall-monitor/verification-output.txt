@@ -1,0 +1,41 @@
+Lab 26 verification (real outputs, tokens/keys/chat IDs omitted)
+
+== Versions (rocky-lab01 / Pi 400) ==
+Alertmanager: alertmanager, version 0.35.1 (go1.27.4, linux/amd64)
+api.telegram.org from rocky-lab01: HTTP 302
+nginx image (podman, user aj): nginx/1.30.9
+
+== CI (Gitea) ==
+valid config:                          green
+broken alertmanager.yml (negative):    red
+revert:                                green
+latest push (host filter + unit name): green
+
+== Allowlist (run on Pi 400) ==
+query=up                  -> 200
+/targets                  -> 404
+Authorization header seen by iPad side -> 0 occurrences
+/kuma/metrics             -> monitor_status lines returned (Kuma auth works)
+Check from the Mac        -> timed out (expected: ufw admits only the iPad)
+
+== ufw ==
+8080/tcp    ALLOW    192.168.1.97
+
+== Page ==
+iPad GET /                -> 500 (alias bug: ".../index.htmlindex.html" is not a directory)
+after root+try_files fix  -> page loads on Safari 16.6
+
+== Failure drills (observed on the iPad) ==
+1. Stop prometheus on rocky-lab01: proxy returned 502; a loaded green page turned red by itself
+   within ~90 s, no reload. Restored: active, page green.
+   (First attempt was reloaded mid-outage and showed red "No data yet".)
+2. Stop uptime-kuma on Pi 400: banner stayed green until the data was >60 s old, then
+   amber with "Kuma unreachable" (not red). Restored.
+3. Reboot Pi 400: page served again and banner green without manual steps.
+
+== Real findings from the monitor ==
+tuned.service failed (boot timeout) on rocky-nfs01 and rocky-idm01; pki-tomcatd@pki-tomcat
+failed on rocky-idm01 (start-pre timeout). Restarted; alerts cleared.
+
+== Not verified ==
+Telegram delivery (no message sent), Alertmanager-stall drill, Task 7 deploy dry run/rollback.
