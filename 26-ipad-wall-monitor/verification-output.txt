@@ -42,3 +42,11 @@ Test alert Lab26Test posted to Alertmanager :9093; Telegram message received on 
 
 == Not verified ==
 Alertmanager-stall drill, Task 7 deploy dry run/rollback.
+
+== Task 7: manual deploy (run by hand from rocky-lab01; Gitea Actions button not exercised) ==
+Dry run 1 (--check --diff): found 2 playbook bugs (uri readiness task has no status in check mode -> rescue fired; no trailing newline). Fixed in 142da83.
+Dry run 2: failed=0 rescued=0; only expected diffs (dir mode 0775->0755, .bak creation, comment line).
+Rollback test: invalid-YAML chat_id -> amtool failed -> backup restored, Alertmanager restarted, play failed with intended message; /-/ready OK, active.
+Real run x2: run 1 pi400 changed=1 (dir mode), lab01 changed=2 (install, restart); run 2 pi400 changed=0, install task ok (idempotent). amtool step passed under :ro,Z. /-/ready OK.
+Post-deploy test alert Lab26PostDeploy posted; phone delivery: not yet confirmed.
+Not verified: Gitea Actions workflow_dispatch deploy job; "amtool passes but Alertmanager won't start" rollback path; rescue does not wait for /-/ready.
