@@ -71,5 +71,5 @@ Port 4 is tagged only because a VLAN can't be saved with no ports assigned on th
 
 ## Related
 - Lab 22, WireGuard VPN and segmentation: the remote-access path to the LAN
-- Lab 26, Wazuh SIEM and failed-login analysis (on hold)
+- Lab 27, Wazuh SIEM and failed-login analysis (on hold)
 

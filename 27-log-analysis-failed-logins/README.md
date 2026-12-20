@@ -1,4 +1,4 @@
-﻿# Lab 26: Install a Free SIEM (Wazuh) and Analyse Failed Logins
+﻿# Lab 27: Install a Free SIEM (Wazuh) and Analyse Failed Logins
 
 ## Scenario & Objective
 Lab 13 ships logs to Loki, but nothing in the lab watches them for security events. This lab installs a free, open-source SIEM (Wazuh), connects the Rocky Linux nodes to it as agents, and uses it to find failed logins and raise an alert. It is a learning lab: the goal is to understand how a SIEM collects, detects and alerts.
