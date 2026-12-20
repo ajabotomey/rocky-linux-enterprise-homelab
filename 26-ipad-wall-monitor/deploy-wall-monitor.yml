@@ -1,0 +1,97 @@
+---
+# Manual deploy for Lab 26. Never touches telegram_token or /etc/wall-monitor.env.
+# Run: ansible-playbook -i 07-ansible-automation/inventory.ini 26-ipad-wall-monitor/deploy-wall-monitor.yml -e telegram_chat_id=<id>
+- name: Deploy the wall monitor page to the Pi 400
+  hosts: pi400
+  vars:
+    src: "{{ playbook_dir }}/configs"
+  tasks:
+    - name: Create the app directory
+      ansible.builtin.file:
+        path: "{{ ansible_env.HOME }}/wall-monitor"
+        state: directory
+        mode: "0755"
+
+    - name: Copy the page, nginx template and quadlet
+      ansible.builtin.copy:
+        src: "{{ src }}/{{ item.file }}"
+        dest: "{{ item.dest }}"
+        mode: "0644"
+      loop:
+        - { file: index.html, dest: "{{ ansible_env.HOME }}/wall-monitor/index.html" }
+        - { file: monitor.js, dest: "{{ ansible_env.HOME }}/wall-monitor/monitor.js" }
+        - { file: nginx.conf.template, dest: "{{ ansible_env.HOME }}/wall-monitor/nginx.conf.template" }
+        - { file: wall-monitor.container, dest: "{{ ansible_env.HOME }}/.config/containers/systemd/wall-monitor.container" }
+      notify: Restart wall-monitor
+
+  handlers:
+    - name: Restart wall-monitor
+      ansible.builtin.systemd:
+        name: wall-monitor
+        scope: user
+        daemon_reload: true
+        state: restarted
+
+- name: Deploy the Alertmanager Telegram receiver
+  hosts: web_compute
+  vars:
+    am_dir: "{{ ansible_env.HOME }}/observability/alertmanager/config"
+  tasks:
+    - name: Fail early without a chat ID
+      ansible.builtin.assert:
+        that: telegram_chat_id is defined and (telegram_chat_id | string) not in ['', '0']
+        fail_msg: "pass -e telegram_chat_id=<id>"
+
+    - name: Install config, validate, restart, and roll back on failure
+      block:
+        - name: Back up the live config
+          ansible.builtin.copy:
+            src: "{{ am_dir }}/alertmanager.yml"
+            dest: "{{ am_dir }}/alertmanager.yml.bak"
+            remote_src: true
+            mode: "0644"
+
+        - name: Install the repo config with the real chat_id
+          ansible.builtin.copy:
+            content: "{{ lookup('file', playbook_dir + '/configs/alertmanager.yml') | regex_replace('chat_id: 0', 'chat_id: ' + (telegram_chat_id | string)) }}"
+            dest: "{{ am_dir }}/alertmanager.yml"
+            mode: "0644"
+
+        - name: Validate with amtool
+          ansible.builtin.command: >
+            podman run --rm --entrypoint amtool
+            -v {{ am_dir }}:/etc/alertmanager:ro,Z
+            docker.io/prom/alertmanager:latest check-config /etc/alertmanager/alertmanager.yml
+          changed_when: false
+
+        - name: Restart Alertmanager
+          ansible.builtin.systemd:
+            name: alertmanager
+            scope: user
+            state: restarted
+
+        - name: Wait until Alertmanager is ready
+          ansible.builtin.uri:
+            url: http://localhost:9093/-/ready
+            return_content: true
+          register: ready
+          retries: 6
+          delay: 5
+          until: ready.status == 200
+      rescue:
+        - name: Restore the backup
+          ansible.builtin.copy:
+            src: "{{ am_dir }}/alertmanager.yml.bak"
+            dest: "{{ am_dir }}/alertmanager.yml"
+            remote_src: true
+            mode: "0644"
+
+        - name: Restart Alertmanager on the old config
+          ansible.builtin.systemd:
+            name: alertmanager
+            scope: user
+            state: restarted
+
+        - name: Fail the deploy
+          ansible.builtin.fail:
+            msg: "Deploy failed; the previous alertmanager.yml was restored."

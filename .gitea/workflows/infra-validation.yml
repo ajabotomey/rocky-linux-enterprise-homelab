@@ -4,6 +4,10 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Deploy Lab 26 to the Pi 400 and rocky-lab01'
+        default: 'false'
 
 jobs:
   validate-infrastructure:
@@ -22,7 +26,9 @@ jobs:
             -i 07-ansible-automation/inventory.ini \
             13-centralized-logging-loki/deploy-promtail.yml \
             15-host-security-monitoring/deploy-security-monitoring.yml \
-            15-host-security-monitoring/deploy-aide-fim.yml
+            15-host-security-monitoring/deploy-aide-fim.yml \
+            07-ansible-automation/pi-rebuild.yml \
+            26-ipad-wall-monitor/deploy-wall-monitor.yml
 
       - name: Validate OpenTofu Configuration
         run: |
@@ -35,3 +41,36 @@ jobs:
         run: |
           cd repo
           kubectl apply --dry-run=client -f 16-kubernetes-basics-k3s/manifests/web-app-stack.yaml
+
+      - name: Validate nginx config
+        run: |
+          cd repo
+          podman run --rm --add-host rocky-lab01:127.0.0.1 -e KUMA_AUTH='Basic dummy' -v $PWD/26-ipad-wall-monitor/configs/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro,Z docker.io/library/nginx:stable nginx -t
+
+      - name: Validate Alertmanager config
+        run: |
+          cd repo
+          touch /tmp/telegram_token_ci
+          podman run --rm --entrypoint amtool \
+            -v $PWD/26-ipad-wall-monitor/configs/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro,Z \
+            -v /tmp/telegram_token_ci:/etc/alertmanager/telegram_token:ro,Z \
+            docker.io/prom/alertmanager:latest check-config /etc/alertmanager/alertmanager.yml
+
+  deploy-wall-monitor:
+    # Manual only: never runs on push.
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy == 'true'
+    needs: validate-infrastructure
+    runs-on: rocky-host
+    steps:
+      - name: Deploy Lab 26
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          rm -rf repo
+          git clone --depth 1 http://localhost:3030/aj/enterprise-homelab-ci.git repo
+          cd repo
+          KEY=$(mktemp); chmod 600 $KEY; trap 'rm -f $KEY' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > $KEY
+          ansible-playbook --private-key $KEY -i 07-ansible-automation/inventory.ini \
+            26-ipad-wall-monitor/deploy-wall-monitor.yml -e "telegram_chat_id=$TELEGRAM_CHAT_ID"

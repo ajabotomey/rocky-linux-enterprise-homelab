@@ -245,6 +245,7 @@
   vars:
     # LAN ports: pi5 serves NPM (80/443/81) and SSH; pi400 serves Uptime Kuma (3001) and SSH.
     lan_ports: "{{ [22, 80, 443] if inventory_hostname == 'pi5' else [22] }}"
+    ipad_ip: 192.168.1.250  # placeholder: set to the iPad's DHCP-reserved address before running
   tasks:
     - name: Disable root login and password SSH via a drop-in
       ansible.builtin.copy:
@@ -285,6 +286,16 @@
         direction: in
         from_ip: 192.168.1.75
         to_port: 3001
+        proto: tcp
+      when: inventory_hostname == 'pi400'
+
+    # Wall monitor page (Lab 26): only the iPad may reach it. Set ipad_ip to the iPad's reserved address.
+    - name: Allow the wall monitor page from the iPad only
+      community.general.ufw:
+        rule: allow
+        direction: in
+        from_ip: "{{ ipad_ip }}"
+        to_port: 8080
         proto: tcp
       when: inventory_hostname == 'pi400'
 

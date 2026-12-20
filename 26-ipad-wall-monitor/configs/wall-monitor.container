@@ -1,0 +1,18 @@
+[Unit]
+Description=iPad wall monitor (static page + allowlist proxy)
+After=network-online.target uptime-kuma.service
+
+[Container]
+Image=docker.io/library/nginx:stable
+ContainerName=wall-monitor
+Network=host
+EnvironmentFile=/etc/wall-monitor.env
+Volume=%h/wall-monitor/index.html:/usr/share/nginx/html/index.html:ro,Z
+Volume=%h/wall-monitor/monitor.js:/usr/share/nginx/html/monitor.js:ro,Z
+Volume=%h/wall-monitor/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro,Z
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
