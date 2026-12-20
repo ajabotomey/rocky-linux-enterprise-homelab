@@ -70,7 +70,7 @@ async function refresh() {
     });
   }
   var al = await get('/am/api/v2/alerts?active=true&silenced=false&inhibited=false', 'am', function (r) { return r.json(); });
-  if (al) data.alerts = al;
+  if (Array.isArray(al)) data.alerts = al; // a 200 that isn't a list must not reach render()
   var kt = await get('/kuma/metrics', 'kuma', function (r) { return r.text(); });
   if (kt !== null) data.kumaDown = W.parseKumaDown(kt);
   render();
@@ -119,8 +119,10 @@ function render() {
 }
 
 // Chained, not setInterval: a slow cycle never overlaps the next one.
-async function loop() { try { await refresh(); } catch (e) { render(); } setTimeout(loop, 15000); }
+async function loop() { try { await refresh(); } catch (e) { try { render(); } catch (e2) {} } setTimeout(loop, 15000); }
 loop();
+// Independent of fetch timing, so a stalled source turns the banner red within ~62 s of the last good fetch.
+setInterval(function () { try { render(); } catch (e) {} }, 2000);
 </script>
 </body>
 </html>

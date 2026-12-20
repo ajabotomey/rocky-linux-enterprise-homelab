@@ -14,6 +14,7 @@ server {
     location = /kuma/metrics {
         proxy_pass http://127.0.0.1:3001/metrics;
         proxy_set_header Authorization "${KUMA_AUTH}";
+        proxy_hide_header WWW-Authenticate;  # a Kuma 401 must not raise a Basic-auth sheet on the kiosk
     }
 
     location / { return 404; }
