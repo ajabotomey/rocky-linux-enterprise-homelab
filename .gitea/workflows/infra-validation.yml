@@ -2,7 +2,7 @@ name: Infrastructure as Code & Automation CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, lab26-ipad-wall-monitor ]
   workflow_dispatch:
     inputs:
       deploy:
@@ -16,7 +16,7 @@ jobs:
       - name: Check out repository from local Gitea
         run: |
           rm -rf repo
-          git clone --depth 1 http://localhost:3030/aj/enterprise-homelab-ci.git repo
+          git clone --depth 1 --branch ${{ github.ref_name }} http://localhost:3030/aj/enterprise-homelab-ci.git repo
           cd repo && ls -la
 
       - name: Validate Ansible Playbook Syntax
@@ -68,7 +68,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           rm -rf repo
-          git clone --depth 1 http://localhost:3030/aj/enterprise-homelab-ci.git repo
+          git clone --depth 1 --branch ${{ github.ref_name }} http://localhost:3030/aj/enterprise-homelab-ci.git repo
           cd repo
           KEY=$(mktemp); chmod 600 $KEY; trap 'rm -f $KEY' EXIT
           printf '%s\n' "$DEPLOY_SSH_KEY" > $KEY
