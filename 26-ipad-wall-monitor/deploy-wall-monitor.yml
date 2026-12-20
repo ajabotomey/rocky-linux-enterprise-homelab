@@ -39,7 +39,7 @@
   tasks:
     - name: Fail early without a chat ID
       ansible.builtin.assert:
-        that: telegram_chat_id is defined and (telegram_chat_id | string) not in ['', '0']
+        that: telegram_chat_id is defined and (telegram_chat_id | string) not in ['', '0', '1']
         fail_msg: "pass -e telegram_chat_id=<id>"
 
     - name: Install config, validate, restart, and roll back on failure
@@ -53,7 +53,7 @@
 
         - name: Install the repo config with the real chat_id
           ansible.builtin.copy:
-            content: "{{ lookup('file', playbook_dir + '/configs/alertmanager.yml') | regex_replace('chat_id: 0', 'chat_id: ' + (telegram_chat_id | string)) }}"
+            content: "{{ lookup('file', playbook_dir + '/configs/alertmanager.yml') | regex_replace('chat_id: 1  #', 'chat_id: ' + (telegram_chat_id | string) + '  #') }}"
             dest: "{{ am_dir }}/alertmanager.yml"
             mode: "0644"
 
