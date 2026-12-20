@@ -22,7 +22,8 @@ jobs:
             -i 07-ansible-automation/inventory.ini \
             13-centralized-logging-loki/deploy-promtail.yml \
             15-host-security-monitoring/deploy-security-monitoring.yml \
-            15-host-security-monitoring/deploy-aide-fim.yml
+            15-host-security-monitoring/deploy-aide-fim.yml \
+            07-ansible-automation/pi-rebuild.yml
 
       - name: Validate OpenTofu Configuration
         run: |
@@ -35,3 +36,17 @@ jobs:
         run: |
           cd repo
           kubectl apply --dry-run=client -f 16-kubernetes-basics-k3s/manifests/web-app-stack.yaml
+
+      - name: Validate nginx config
+        run: |
+          cd repo
+          podman run --rm -v $PWD/26-ipad-wall-monitor/configs/nginx.conf:/etc/nginx/nginx.conf:ro,Z docker.io/library/nginx:stable nginx -t
+
+      - name: Validate Alertmanager config
+        run: |
+          cd repo
+          touch /tmp/telegram_token_ci
+          podman run --rm --entrypoint amtool \
+            -v $PWD/26-ipad-wall-monitor/configs/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro,Z \
+            -v /tmp/telegram_token_ci:/etc/alertmanager/telegram_token:ro,Z \
+            docker.io/prom/alertmanager:latest check-config /etc/alertmanager/alertmanager.yml
