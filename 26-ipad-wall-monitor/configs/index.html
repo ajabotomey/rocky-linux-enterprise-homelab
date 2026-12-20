@@ -53,7 +53,7 @@ function byInstance(res) {
 }
 
 async function refresh() {
-  var up = await q('up');
+  var up = await q('up{instance=~".*:9100"}'); // node_exporter targets only; Prometheus's own :9091 has no host metrics
   if (up) {
     var cpu = byInstance(await q('100 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100'));
     var ram = byInstance(await q('(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100'));
@@ -112,7 +112,7 @@ function render() {
   var list = document.getElementById('attention'); list.textContent = '';
   data.alerts.forEach(function (a) {
     var l = a.labels || {};
-    list.appendChild(el('li', l.severity === 'critical' ? 'crit' : '', (l.alertname || 'alert') + (l.instance ? ' — ' + l.instance : '')));
+    list.appendChild(el('li', l.severity === 'critical' ? 'crit' : '', (l.alertname || 'alert') + (l.name ? ' (' + l.name + ')' : '') + (l.instance ? ' — ' + l.instance : '')));
   });
   data.kumaDown.forEach(function (n) { list.appendChild(el('li', 'crit', 'Kuma: ' + n + ' is down')); });
   if (src.kuma.lastOk === null || now - src.kuma.lastOk > 60000) list.appendChild(el('li', 'crit', 'Kuma unreachable'));
