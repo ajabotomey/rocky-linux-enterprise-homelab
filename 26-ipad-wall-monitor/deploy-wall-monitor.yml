@@ -53,7 +53,7 @@
 
         - name: Install the repo config with the real chat_id
           ansible.builtin.copy:
-            content: "{{ lookup('file', playbook_dir + '/configs/alertmanager.yml') | regex_replace('chat_id: 1  #', 'chat_id: ' + (telegram_chat_id | string) + '  #') }}"
+            content: "{{ lookup('file', playbook_dir + '/configs/alertmanager.yml') | regex_replace('chat_id: 1  #', 'chat_id: ' + (telegram_chat_id | string) + '  #') + '\n' }}"
             dest: "{{ am_dir }}/alertmanager.yml"
             mode: "0644"
 
@@ -75,6 +75,7 @@
             url: http://localhost:9093/-/ready
             return_content: true
           register: ready
+          check_mode: false  # read-only GET; skipped in check mode it breaks the until and triggers rescue
           retries: 6
           delay: 5
           until: ready.status == 200
