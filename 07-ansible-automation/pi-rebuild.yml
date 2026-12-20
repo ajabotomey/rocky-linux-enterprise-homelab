@@ -245,7 +245,7 @@
   vars:
     # LAN ports: pi5 serves NPM (80/443/81) and SSH; pi400 serves Uptime Kuma (3001) and SSH.
     lan_ports: "{{ [22, 80, 443] if inventory_hostname == 'pi5' else [22] }}"
-    ipad_ip: 192.168.1.250  # placeholder: set to the iPad's DHCP-reserved address before running
+    ipad_ip: 192.168.1.97  # the iPad; keep it DHCP-reserved or the rule goes stale
   tasks:
     - name: Disable root login and password SSH via a drop-in
       ansible.builtin.copy:
