@@ -40,7 +40,7 @@ jobs:
       - name: Validate nginx config
         run: |
           cd repo
-          podman run --rm -v $PWD/26-ipad-wall-monitor/configs/nginx.conf:/etc/nginx/nginx.conf:ro,Z docker.io/library/nginx:stable nginx -t
+          podman run --rm --add-host rocky-lab01:127.0.0.1 -e KUMA_AUTH='Basic dummy' -v $PWD/26-ipad-wall-monitor/configs/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro,Z docker.io/library/nginx:stable nginx -t
 
       - name: Validate Alertmanager config
         run: |
