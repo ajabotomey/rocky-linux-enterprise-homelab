@@ -2,7 +2,7 @@ name: Infrastructure as Code & Automation CI
 
 on:
   push:
-    branches: [ main, lab26-ipad-wall-monitor ]
+    branches: [ main ]
   workflow_dispatch:
     inputs:
       deploy:
