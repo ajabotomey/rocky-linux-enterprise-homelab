@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homelab status</title>
+<style>
+  body { margin: 0; font: 20px -apple-system, sans-serif; background: #111; color: #eee; }
+  #banner { padding: 18px 24px; font-size: 34px; font-weight: 700; color: #000; }
+  #banner.ok { background: #3fb950; } #banner.attention { background: #e3b341; } #banner.stale { background: #f85149; }
+  #tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; padding: 18px; }
+  .tile { background: #1c1c1e; border-radius: 10px; padding: 12px 14px; border-left: 8px solid #3fb950; }
+  .tile.warn { border-color: #e3b341; } .tile.crit, .tile.down { border-color: #f85149; }
+  .tile h2 { margin: 0 0 6px; font-size: 22px; }
+  .tile div { font-size: 18px; color: #bbb; }
+  .v.warn { color: #e3b341; } .v.crit { color: #f85149; }
+  svg { width: 100%; height: 36px; margin-top: 6px; }
+  path { fill: none; stroke: #58a6ff; stroke-width: 2; }
+  #attention { padding: 0 18px 18px; } #attention li { margin: 4px 0; } #attention li.crit { color: #f85149; }
+</style>
+</head>
+<body>
+<div id="banner" class="stale">Loading…</div>
+<div id="tiles"></div>
+<ul id="attention"></ul>
+<script src="monitor.js"></script>
+<script>
+var W = window.WallMonitor;
+var src = { prom: { lastOk: null }, am: { lastOk: null }, kuma: { lastOk: null } };
+var data = { hosts: [], alerts: [], kumaDown: [] };
+
+async function get(url, key, parse) {
+  var ctl = new AbortController();
+  var t = setTimeout(function () { ctl.abort(); }, 10000);
+  try {
+    var r = await fetch(url, { signal: ctl.signal, cache: 'no-store' });
+    if (r.status !== 200) throw new Error(r.status);
+    var out = await parse(r);
+    src[key].lastOk = Date.now(); // only a full 200 refreshes freshness
+    return out;
+  } catch (e) { return null; } finally { clearTimeout(t); }
+}
+
+function q(expr) {
+  return get('/prom/api/v1/query?query=' + encodeURIComponent(expr), 'prom', function (r) { return r.json(); })
+    .then(function (j) { return j && j.data ? j.data.result : null; });
+}
+
+function byInstance(res) {
+  var m = {};
+  (res || []).forEach(function (s) { m[s.metric.instance] = parseFloat(s.value[1]); });
+  return m;
+}
+
+async function refresh() {
+  var up = await q('up');
+  if (up) {
+    var cpu = byInstance(await q('100 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100'));
+    var ram = byInstance(await q('(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100'));
+    var disk = byInstance(await q('max by (instance) (100 - node_filesystem_avail_bytes{fstype=~"xfs|ext4"} / node_filesystem_size_bytes{fstype=~"xfs|ext4"} * 100)'));
+    var upt = byInstance(await q('time() - node_boot_time_seconds'));
+    var end = Math.floor(Date.now() / 1000);
+    var hist = await get('/prom/api/v1/query_range?query=' + encodeURIComponent('100 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100') +
+      '&start=' + (end - 3600) + '&end=' + end + '&step=60', 'prom', function (r) { return r.json(); });
+    var series = {};
+    if (hist && hist.data) hist.data.result.forEach(function (s) { series[s.metric.instance] = s.values.map(function (v) { return parseFloat(v[1]); }); });
+    data.hosts = up.map(function (s) {
+      var i = s.metric.instance;
+      return { name: i, up: s.value[1] === '1', cpu: cpu[i], ram: ram[i], disk: disk[i], uptime: upt[i], spark: series[i] || [] };
+    });
+  }
+  var al = await get('/am/api/v2/alerts?active=true&silenced=false&inhibited=false', 'am', function (r) { return r.json(); });
+  if (al) data.alerts = al;
+  var kt = await get('/kuma/metrics', 'kuma', function (r) { return r.text(); });
+  if (kt !== null) data.kumaDown = W.parseKumaDown(kt);
+  render();
+}
+
+function pct(v) { return isFinite(v) ? Math.round(v) + '%' : '–'; }
+function days(s) { return isFinite(s) ? Math.floor(s / 86400) + 'd ' + Math.floor(s % 86400 / 3600) + 'h' : '–'; }
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+function render() {
+  var now = Date.now();
+  var hostsDown = data.hosts.filter(function (h) { return !h.up; }).length; // don't wait for the 30 s InstanceDown rule
+  var status = W.overallStatus(src, data.hosts.length, data.alerts.length + hostsDown, data.kumaDown.length, now);
+  var b = document.getElementById('banner');
+  b.className = status;
+  var oldest = Math.max(now - (src.prom.lastOk || 0), now - (src.am.lastOk || 0));
+  b.textContent = status === 'ok' ? 'All clear' : status === 'attention' ? 'Needs attention'
+    : (src.prom.lastOk && src.am.lastOk ? 'Data ' + Math.round(oldest / 1000) + ' s old' : 'No data yet');
+
+  var tiles = document.getElementById('tiles'); tiles.textContent = '';
+  data.hosts.forEach(function (h) {
+    var worst = [W.level(h.cpu), W.level(h.ram), W.level(h.disk)];
+    var cls = !h.up ? 'down' : worst.indexOf('crit') >= 0 ? 'crit' : worst.indexOf('warn') >= 0 ? 'warn' : '';
+    var t = el('div', 'tile ' + cls);
+    t.appendChild(el('h2', '', h.name + (h.up ? '' : ' — DOWN')));
+    if (h.up) {
+      [['CPU', h.cpu], ['RAM', h.ram], ['Disk', h.disk]].forEach(function (m) {
+        var d = el('div', '', m[0] + ' '); d.appendChild(el('span', 'v ' + W.level(m[1]), pct(m[1]))); t.appendChild(d);
+      });
+      t.appendChild(el('div', '', 'Up ' + days(h.uptime)));
+      var ns = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 100 20'); svg.setAttribute('preserveAspectRatio', 'none');
+      var p = document.createElementNS(ns, 'path'); p.setAttribute('d', W.sparklinePath(h.spark, 100, 20)); svg.appendChild(p);
+      t.appendChild(svg);
+    }
+    tiles.appendChild(t);
+  });
+
+  var list = document.getElementById('attention'); list.textContent = '';
+  data.alerts.forEach(function (a) {
+    var l = a.labels || {};
+    list.appendChild(el('li', l.severity === 'critical' ? 'crit' : '', (l.alertname || 'alert') + (l.instance ? ' — ' + l.instance : '')));
+  });
+  data.kumaDown.forEach(function (n) { list.appendChild(el('li', 'crit', 'Kuma: ' + n + ' is down')); });
+  if (src.kuma.lastOk === null || now - src.kuma.lastOk > 60000) list.appendChild(el('li', 'crit', 'Kuma unreachable'));
+}
+
+// Chained, not setInterval: a slow cycle never overlaps the next one.
+async function loop() { try { await refresh(); } catch (e) { render(); } setTimeout(loop, 15000); }
+loop();
+</script>
+</body>
+</html>
