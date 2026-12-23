@@ -10,9 +10,10 @@ Labs 10 and 14 monitor the homelab from inside it. If `rocky-lab01` goes down, s
 ## Architecture
 * **Monitor host (`ajhomelab-node2`, Raspberry Pi 400):** Raspberry Pi OS 64-bit on Wi-Fi, with key-only SSH (`PasswordAuthentication no` in `/etc/ssh/sshd_config.d/00-keys-only.conf`). Wired Ethernet is unavailable until a switch with spare ports is added.
 * **Uptime Kuma 2.x:** a rootless Podman Quadlet (`uptime-kuma.container`) using `docker.io/louislam/uptime-kuma:2`, port `3001`, data in a named volume, `Restart=always`. Lingering is enabled, so it runs without a login session.
-* **Access:** Kuma is served over HTTPS at `https://kuma.ajhomelab.com`, through the NPM proxy on the Pi 5. Port `3001` is open in `ufw` only from the Pi 5 (`192.168.1.75`), so plain HTTP is not reachable from the LAN.
+* **Access:** Kuma is served over HTTPS at `https://kuma.ajhomelab.com`, through the NPM proxy on the Pi 5. The NPM proxy host forwards to the Pi 400's Wi-Fi address, `http://192.168.1.209:3001`. Port `3001` is open in `ufw` only from the Pi 5 (`192.168.1.75`), so plain HTTP is not reachable from the LAN.
+* **DNS:** OPNsense (Unbound) has a Host Override for `kuma.ajhomelab.com` → `192.168.1.75`, so clients on every VLAN resolve the name. Without it, Unbound's private-address filter dropped the public record, which points to the private IP `192.168.1.75`, and the name failed on VLAN 30 clients.
 * **Alert channel:** a Telegram bot. The bot token and chat ID are stored only in Uptime Kuma.
-* **Monitors:** Proxmox web UI (HTTPS, self-signed certificate ignored), `rocky-lab01` SSH and Grafana, `rocky-nfs01` SSH and NFS (`2049`), `rocky-idm01` SSH, a Raspberry Pi 5 SSH check, and the monitor host's own dashboard.
+* **Monitors:** nine in total. Proxmox web UI (HTTPS, self-signed certificate ignored), `rocky-lab01` SSH and Grafana, `rocky-nfs01` SSH and NFS (`2049`), `rocky-idm01` SSH, a Raspberry Pi 5 SSH check, Vaultwarden on the Pi 5 (HTTPS, port `443`), and the monitor host's own dashboard. All nine were up after the Pi 400 move back to VLAN 1.
 
 Why a separate host: the monitor has to run on different hardware, with its own alert path, so a failure in the lab can't take it down too. A Lab 22 WireGuard client was considered and rejected, because routing the monitor's traffic through the monitored network would defeat the purpose.
 
@@ -55,3 +56,5 @@ An ntfy.sh alert path was tried first. Messages were accepted by the server and 
 * Confirm that the `pi-offsite-sync@uptime-kuma.timer` runs succeed. The Oracle copy is now automated, but the first run has not been checked yet.
 * The external-drive copy on the admin PC is still done by hand.
 * Replace the Telegram bot token if it was ever pasted into a shared place.
+* The Pi 400's Wi-Fi address (`192.168.1.209`) is DHCP. Reserve it on the Starlink router, or the NPM forward and the Pi 5's `ufw` allow rule both break when it changes.
+* The Pi 400 was briefly moved to VLAN 20 for an isolation test. It is back on VLAN 1 (house LAN), so it can reach the hosts it monitors. Switch port 6 is untagged in VLAN 1 with PVID 1 and removed from VLAN 20. The wired `eth0` takes a house-LAN address and stays at route metric 700, so Wi-Fi (metric 600) keeps the default route.
