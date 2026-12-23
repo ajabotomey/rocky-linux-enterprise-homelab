@@ -42,6 +42,7 @@ An ntfy.sh alert path was tried first. Messages were accepted by the server and 
 * **Test both layers.** A test message from the notification settings confirms the channel works. Only a real down event confirms the monitor is watching. Check both before relying on the alerts.
 * **Use the right URL scheme.** An `https://` URL to a plain-HTTP Grafana returned `wrong version number`. Match the scheme to the service.
 * **Choose the channel the phone can receive.** Prefer a channel whose push delivery you have confirmed on the actual phone, before setting up all the monitors.
+* **Check the off-site target, not just the timer.** The Oracle VM (1 GB RAM) stopped answering SSH banners on 23 Dec 2026, so the 14:38 sync timed out during the banner exchange. The VM's TCP port was open, but sshd sent no banner. A console restart did not bring sshd back (port 22 refused connections), so the instance was hard-reset with `oci compute instance action --action RESET`. After the reset, a banner test from OCI Cloud Shell returned `SSH-2.0-OpenSSH_9.9`. The likely cause was memory pressure, since the monitoring graphs showed memory spikes to about 85–90%, but this is not proven. The instance already had 2.5 GB of swap, which was unused after the restart. sshd is enabled, so it will start on reboot. OCI Run Command (`oci instance-agent command create`) stayed in `ACCEPTED` after the reset, so it was not usable as a fallback.
 
 ## Proof of Work
 * [`configs/uptime-kuma.container`](./configs/uptime-kuma.container): the Quadlet running Uptime Kuma 2.x
@@ -52,7 +53,7 @@ An ntfy.sh alert path was tried first. Messages were accepted by the server and 
 * [`screenshots/telegram-down-alert.png`](./screenshots/telegram-down-alert.png): a real outage on the Proxmox Web UI monitor (port changed to a closed port), the Telegram down alert, and the recovery message. Chat details are redacted.
 
 ## Follow-Ups
-* Confirm that the `pi-offsite-sync@uptime-kuma.timer` runs succeed. The Oracle copy is now automated, but the first run has not been checked yet.
+* Confirm that the `pi-offsite-sync@uptime-kuma.timer` runs succeed. A manual run on 23 Dec 2026 copied `uptime-kuma-20261223-143813.tar.age` to the Oracle VM and logged `ok`. The 04:30 timer run has not been checked yet.
 * The external-drive copy on the admin PC is still done by hand.
 * The Pi 400's Wi-Fi address is static at `192.168.1.209/24` on the NetworkManager profile `netplan-wlan0-Killerbyte Workshop`, with gateway `192.168.1.1`. Starlink has no DHCP reservation option, so the address is set on the Pi, and the NPM forward and the Pi 5's `ufw` allow rule depend on it. A reboot test passed: the address, default route and `uptime-kuma.service` all came back. If a device ever conflicts with `192.168.1.209`, check the Starlink client list.
 * The Pi 400 was briefly moved to VLAN 20 for an isolation test. It is back on VLAN 1 (house LAN), so it can reach the hosts it monitors. Switch port 6 is untagged in VLAN 1 with PVID 1 and removed from VLAN 20. The wired `eth0` takes a house-LAN address and stays at route metric 700, so Wi-Fi (metric 600) keeps the default route.
