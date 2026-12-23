@@ -52,7 +52,6 @@ An ntfy.sh alert path was tried first. Messages were accepted by the server and 
 * [`screenshots/telegram-down-alert.png`](./screenshots/telegram-down-alert.png): a real outage on the Proxmox Web UI monitor (port changed to a closed port), the Telegram down alert, and the recovery message. Chat details are redacted.
 
 ## Follow-Ups
-* Connect the monitor host's `eth0` once a switch with spare ports is added.
 * Confirm that the `pi-offsite-sync@uptime-kuma.timer` runs succeed. The Oracle copy is now automated, but the first run has not been checked yet.
 * The external-drive copy on the admin PC is still done by hand.
 * The Pi 400's Wi-Fi address (`192.168.1.209`) is DHCP. Reserve it on the Starlink router, or the NPM forward and the Pi 5's `ufw` allow rule both break when it changes.
