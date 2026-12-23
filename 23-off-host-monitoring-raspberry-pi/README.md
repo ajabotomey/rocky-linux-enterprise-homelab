@@ -54,5 +54,5 @@ An ntfy.sh alert path was tried first. Messages were accepted by the server and 
 ## Follow-Ups
 * Confirm that the `pi-offsite-sync@uptime-kuma.timer` runs succeed. The Oracle copy is now automated, but the first run has not been checked yet.
 * The external-drive copy on the admin PC is still done by hand.
-* The Pi 400's Wi-Fi address (`192.168.1.209`) is DHCP. Reserve it on the Starlink router, or the NPM forward and the Pi 5's `ufw` allow rule both break when it changes.
+* The Pi 400's Wi-Fi address is static at `192.168.1.209/24` on the NetworkManager profile `netplan-wlan0-Killerbyte Workshop`, with gateway `192.168.1.1`. Starlink has no DHCP reservation option, so the address is set on the Pi, and the NPM forward and the Pi 5's `ufw` allow rule depend on it. A reboot test passed: the address, default route and `uptime-kuma.service` all came back. If a device ever conflicts with `192.168.1.209`, check the Starlink client list.
 * The Pi 400 was briefly moved to VLAN 20 for an isolation test. It is back on VLAN 1 (house LAN), so it can reach the hosts it monitors. Switch port 6 is untagged in VLAN 1 with PVID 1 and removed from VLAN 20. The wired `eth0` takes a house-LAN address and stays at route metric 700, so Wi-Fi (metric 600) keeps the default route.
