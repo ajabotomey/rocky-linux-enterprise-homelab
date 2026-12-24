@@ -54,6 +54,14 @@ fi
 remote "mv '$tmp' '$final'"
 log "ok $name"
 
+# Tell Uptime Kuma the sync worked. A missing push makes Kuma alert.
+# The push URL lives in a private file on the Pi, not in this repo.
+PUSH_FILE="/home/aj/backup-keys/kuma-push-$SERVICE.url"
+if [ -s "$PUSH_FILE" ]; then
+    curl -fsS -m 10 --retry 2 "$(cat "$PUSH_FILE")?status=up&msg=ok&ping=" >/dev/null \
+        || log "Kuma push failed (sync itself succeeded)"
+fi
+
 # Retention on the Oracle side: remove archives older than RETAIN_DAYS, plus stale .part files.
 remote "find '$REMOTE_DIR' -maxdepth 1 -type f \( -name '*.age' -o -name '*.part' \) -mtime +$RETAIN_DAYS -print -delete" \
     || log "retention cleanup failed"
