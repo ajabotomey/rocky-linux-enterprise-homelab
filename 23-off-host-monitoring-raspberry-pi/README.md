@@ -34,6 +34,15 @@ Kuma's state is a SQLite database inside the `uptime-kuma-data` volume, so a bad
 * **Restore test:** a test tar was restored into a scratch volume (`uptime-kuma-restore`) and read with a read-only SQLite query. The database passed `PRAGMA integrity_check`, with 8 monitors and 1 notification, matching the live instance. The scratch volume was then removed. Kuma itself was not started from the restore, so the copy could not send alerts.
 * **Off-Pi copy:** the tars are on the Pi's SD card, which would not survive a card failure. `pi-offsite-sync@uptime-kuma.timer` (04:30) now encrypts the newest tar with `age` and copies it to the Oracle VM under `/backups/pi/uptime-kuma/`. The playbook installs it. The earlier copies to an external drive on the admin PC were made by hand with `scp`, and that step is still manual.
 
+### Restore check (24 Dec 2026)
+Uploading the off-site copy was not enough, so I restored one by hand from the Oracle VM:
+
+* **Upload:** the Pi's sync script has to run as the `aj` user. Run as root, it fails with `Host key verification failed`, because root has no `known_hosts` entry for the Oracle VM. The timer already runs as `aj`.
+* **Encryption:** the Pi encrypts to an `age` public key. Its private half is stored in Vaultwarden, not on the Pi. The Pi's `age` (v1.2.1) cannot read post-quantum keys, so the key was generated with `age-keygen -pq=false`.
+* **Key change:** the old private key was lost, so the 16–23 Dec archives on the Oracle VM cannot be decrypted. They will age out under the seven-copy retention. The 24 Dec archive decrypts with the current key.
+* **Restore:** [`scripts/restore_check.ps1`](./scripts/restore_check.ps1) runs on the admin PC, not the Pi, so the private key never lives on the Pi. It fetches the newest archive over `ssh`, copies it with `scp`, decrypts it with `age`, checks that `kuma.db` is in the archive, extracts it, runs `PRAGMA integrity_check` (result `ok`), deletes the working files and prints `PASS` or `FAIL`.
+* **Result:** `PASS` on 24 Dec 2026 for `uptime-kuma-20261224-030012.tar.age`.
+
 ## Alert Path Trials
 An ntfy.sh alert path was tried first. Messages were accepted by the server and appeared in the app, but a Samsung Galaxy S24+ did not show them as push notifications, even after the battery and background-data changes. Telegram was used instead, because its push delivery worked on the same phone. Public ntfy.sh routes alert text through a third party, and so does Telegram, so that trade-off applies to both.
 
@@ -53,7 +62,8 @@ An ntfy.sh alert path was tried first. Messages were accepted by the server and 
 * [`screenshots/telegram-down-alert.png`](./screenshots/telegram-down-alert.png): a real outage on the Proxmox Web UI monitor (port changed to a closed port), the Telegram down alert, and the recovery message. Chat details are redacted.
 
 ## Follow-Ups
-* Confirm that the `pi-offsite-sync@uptime-kuma.timer` runs succeed. A manual run on 23 Dec 2026 copied `uptime-kuma-20261223-143813.tar.age` to the Oracle VM and logged `ok`. The 04:30 timer run has not been checked yet.
+* Check the 04:30 `pi-offsite-sync@uptime-kuma.timer` run on 25 Dec 2026 (Pi journal and Oracle listing). After it succeeds, delete the Pi's `age-recipient.old` and `age-recipient.lost` files.
+* Run `restore_check.ps1` again after the next backup, to keep proving restores work.
 * The external-drive copy on the admin PC is still done by hand.
 * The Pi 400's Wi-Fi address is static at `192.168.1.209/24` on the NetworkManager profile `netplan-wlan0-Killerbyte Workshop`, with gateway `192.168.1.1`. Starlink has no DHCP reservation option, so the address is set on the Pi, and the NPM forward and the Pi 5's `ufw` allow rule depend on it. A reboot test passed: the address, default route and `uptime-kuma.service` all came back. If a device ever conflicts with `192.168.1.209`, check the Starlink client list.
 * The Pi 400 was briefly moved to VLAN 20 for an isolation test. It is back on VLAN 1 (house LAN), so it can reach the hosts it monitors. Switch port 6 is untagged in VLAN 1 with PVID 1 and removed from VLAN 20. The wired `eth0` takes a house-LAN address and stays at route metric 700, so Wi-Fi (metric 600) keeps the default route.
