@@ -18,6 +18,27 @@ Open items that are planned but not started.
 - [ ] Decide later whether a small Prometheus on the Pi 400 is worth it for metrics during laptop outages. Deferred until the Proxmox migration is done.
 - [ ] Run this after the Proxmox migration, not before, so the scrape targets are set up once.
 
+## Host security alerting (Wazuh removed)
+
+Decision: no Wazuh box, and the Wazuh lab folder (`27-log-analysis-failed-logins`) has been removed. Lab 15 (auditd, Fail2ban, AIDE) covers the three Rocky VMs. Gaps below.
+
+- [ ] AIDE alerting: `aide-check.service` is a oneshot unit that runs daily. Its output reaches Loki through the journal, but nothing alerts on it. Proposed rule in `14-incident-alerting-alertmanager/configs/alert-rules.yml`, to verify on a test change before relying on it:
+  ```yaml
+  - alert: AideIntegrityCheckFailed
+    expr: node_systemd_unit_state{name="aide-check.service",state="failed"} == 1
+    for: 30s
+    labels:
+      severity: critical
+    annotations:
+      summary: "AIDE check failed or found changes on {{ $labels.instance }}"
+      description: "aide-check.service is in a failed state on {{ $labels.instance }}. Check the journal for the AIDE report."
+  ```
+  `SystemdUnitFailed` already fires on this unit, so this rule only gives a clearer alert name. Confirm the node_exporter systemd collector is enabled first.
+- [ ] Verify that AIDE exits non-zero when it finds changes. Test by touching a monitored file, then running the check by hand.
+- [ ] auditd logs are not shipped anywhere. Promtail only scrapes the systemd journal (`promtail-config.yml`), and auditd writes to `/var/log/audit/audit.log`. Add a Promtail scrape for that file, or route audit records to the journal.
+- [ ] Fail2ban only covers sshd. Decide whether that is enough.
+- [ ] Host security coverage gap: the Pi 5, Pi 400, Proxmox host and OPNsense have no auditd, Fail2ban or AIDE. Revisit if this needs a central view.
+
 ## Container updates
 
 - [ ] Pin image tags in the Quadlets (Alertmanager and Loki currently use `:latest`).

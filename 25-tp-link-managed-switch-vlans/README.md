@@ -126,5 +126,4 @@ Firewall policy: VLANs 20, 30 and 40 reach the internet only, not each other or 
 
 ## Related
 - Lab 22, WireGuard VPN and segmentation: the remote-access path to the LAN
-- Lab 27, Wazuh SIEM and failed-login analysis (on hold)
 
