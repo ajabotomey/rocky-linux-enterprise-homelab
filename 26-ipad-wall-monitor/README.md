@@ -43,20 +43,14 @@ Alertmanager runs on `rocky-lab01`. If that host dies, no Telegram alert is sent
 ## Adding a host
 The page draws a card for every `up{instance=~".*:9100"}` target, named by its `node` label (`14-incident-alerting-alertmanager/configs/prometheus.yml`). `InstanceDown` alerts apply to each one. To add Proxmox (`.50`), the Pi 5 (`.75`) and the Pi 400 (`.209`):
 
-1. On the Pi 400, fix its Wi-Fi address first. Find the connection name, then set it:
-   ```bash
-   nmcli -t -f NAME con show --active
-   sudo nmcli con mod "<name>" ipv4.method manual ipv4.addresses 192.168.1.209/24 ipv4.gateway 192.168.1.1 ipv4.dns 192.168.1.1
-   sudo nmcli con up "<name>"
-   ```
-2. On Proxmox, the Pi 5 and the Pi 400: `sudo apt install prometheus-node-exporter` (no `sudo` as root on Proxmox).
-3. Where `ufw` is on: `sudo ufw allow from 192.168.1.166 to any port 9100 proto tcp`. The port is unauthenticated, so open it to `rocky-lab01` only.
-4. From `rocky-lab01`, each of these must print `200`:
+1. On Proxmox, the Pi 5 and the Pi 400: `sudo apt install prometheus-node-exporter` (no `sudo` as root on Proxmox).
+2. Where `ufw` is on: `sudo ufw allow from 192.168.1.166 to any port 9100 proto tcp`. The port is unauthenticated, so open it to `rocky-lab01` only.
+3. From `rocky-lab01`, each of these must print `200`:
    ```bash
    for ip in 50 75 209; do curl -s -m 5 -o /dev/null -w "$ip %{http_code}\n" http://192.168.1.$ip:9100/metrics; done
    ```
-5. On `rocky-lab01`, compare the live `prometheus.yml` with the repo copy, apply the new targets, then `systemctl --user restart prometheus`.
-6. Redeploy the page: `ansible-playbook -i 07-ansible-automation/inventory.ini 26-ipad-wall-monitor/deploy-wall-monitor.yml --limit pi400`.
+4. On `rocky-lab01`, compare the live `prometheus.yml` with the repo copy, apply the new targets, then `systemctl --user restart prometheus`.
+5. Redeploy the page: `ansible-playbook -i 07-ansible-automation/inventory.ini 26-ipad-wall-monitor/deploy-wall-monitor.yml --limit pi400`.
 
 ## Security
 - Plain HTTP on the LAN. `ufw` on the Pi 400 admits port 8080 only from the iPad.
