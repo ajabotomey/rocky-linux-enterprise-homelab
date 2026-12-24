@@ -26,19 +26,37 @@ The page runs on the Pi 400, not on the machines it monitors, so it keeps workin
 | Banner | When |
 |--------|------|
 | Red | Prometheus or Alertmanager data is older than 60 s, or has never loaded |
-| Amber | No hosts reported, any alert firing, a host down, a Kuma monitor down, or Kuma unreachable (401, timeout, older than 60 s) |
+| Amber | No hosts reported, any alert firing, a host down, a Kuma monitor down, Kuma reporting no monitors, or Kuma unreachable (401, timeout, older than 60 s) |
 | Green | None of the above |
 
 An empty `up` result is never green. A host with `up == 0` shows DOWN, not "0 %". Only node_exporter targets (`:9100`) become host cards.
 
 ## What Kuma still does
-Kuma still runs the HTTP and TCP checks for individual services. The page reads its `/metrics` and lists monitors that are down.
+Kuma still runs the HTTP and TCP checks for individual services. The page reads its `/metrics`, shows every monitor as a chip and lists the ones that are down. Chips are hidden when that data is older than 60 s.
 
 ## Known gap
 Alertmanager runs on `rocky-lab01`. If that host dies, no Telegram alert is sent. The iPad shows red within 60 s, but nobody is looking at it. Off-host alerting (Lab 23's Pi) would close this.
 
 ## Telegram: verified
 `alertmanager.yml` has a Telegram receiver, validated by `amtool check-config` in CI. A real test alert (`Lab26Test`, posted to Alertmanager's API) reached the phone on 2026-12-20. The bot is the one Uptime Kuma already uses: the token and chat ID were copied from Kuma's database to the host over ssh, never shown or typed. The token belongs in `~/observability/alertmanager/config/telegram_token` on `rocky-lab01` (mode 600, read by `bot_token_file`). The committed `chat_id` is the placeholder `1`; the real one lives on the host and in the Gitea secret `TELEGRAM_CHAT_ID`. Never commit either.
+
+## Adding a host
+The page draws a card for every `up{instance=~".*:9100"}` target, named by its `node` label (`14-incident-alerting-alertmanager/configs/prometheus.yml`). `InstanceDown` alerts apply to each one. To add Proxmox (`.50`), the Pi 5 (`.75`) and the Pi 400 (`.209`):
+
+1. On the Pi 400, fix its Wi-Fi address first. Find the connection name, then set it:
+   ```bash
+   nmcli -t -f NAME con show --active
+   sudo nmcli con mod "<name>" ipv4.method manual ipv4.addresses 192.168.1.209/24 ipv4.gateway 192.168.1.1 ipv4.dns 192.168.1.1
+   sudo nmcli con up "<name>"
+   ```
+2. On Proxmox, the Pi 5 and the Pi 400: `sudo apt install prometheus-node-exporter` (no `sudo` as root on Proxmox).
+3. Where `ufw` is on: `sudo ufw allow from 192.168.1.166 to any port 9100 proto tcp`. The port is unauthenticated, so open it to `rocky-lab01` only.
+4. From `rocky-lab01`, each of these must print `200`:
+   ```bash
+   for ip in 50 75 209; do curl -s -m 5 -o /dev/null -w "$ip %{http_code}\n" http://192.168.1.$ip:9100/metrics; done
+   ```
+5. On `rocky-lab01`, compare the live `prometheus.yml` with the repo copy, apply the new targets, then `systemctl --user restart prometheus`.
+6. Redeploy the page: `ansible-playbook -i 07-ansible-automation/inventory.ini 26-ipad-wall-monitor/deploy-wall-monitor.yml --limit pi400`.
 
 ## Security
 - Plain HTTP on the LAN. `ufw` on the Pi 400 admits port 8080 only from the iPad.

@@ -17,7 +17,21 @@ scrape_configs:
 
   - job_name: "enterprise_linux_fleet"
     static_configs:
-      - targets:
-          - "rocky-lab01.lab.local:9100"
-          - "rocky-nfs01.lab.local:9100"
-          - "rocky-idm01.lab.local:9100"
+      - targets: ["rocky-lab01.lab.local:9100"]
+        labels:
+          node: rocky-lab01
+      - targets: ["rocky-nfs01.lab.local:9100"]
+        labels:
+          node: rocky-nfs01
+      - targets: ["rocky-idm01.lab.local:9100"]
+        labels:
+          node: rocky-idm01
+      - targets: ["192.168.1.50:9100"]
+        labels:
+          node: proxmox
+      - targets: ["192.168.1.75:9100"]
+        labels:
+          node: pi5
+      - targets: ["192.168.1.209:9100"]
+        labels:
+          node: pi400
