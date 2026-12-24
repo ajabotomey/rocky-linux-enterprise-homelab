@@ -13,22 +13,22 @@
     return src.lastOk === null || now - src.lastOk > STALE_MS;
   }
 
-  function overallStatus(s, hostCount, alertCount, kumaDownCount, now) {
+  function overallStatus(s, hostCount, alertCount, kumaDownCount, kumaCount, now) {
     if (isStale(s.prom, now) || isStale(s.am, now)) return 'stale';
-    if (hostCount === 0 || alertCount > 0 || kumaDownCount > 0 || isStale(s.kuma, now)) return 'attention';
+    if (hostCount === 0 || kumaCount === 0 || alertCount > 0 || kumaDownCount > 0 || isStale(s.kuma, now)) return 'attention';
     return 'ok';
   }
 
   // Kuma status values: 0 down, 1 up, 2 pending, 3 maintenance. Only 0 counts as down.
-  function parseKumaDown(text) {
-    var down = [];
+  function parseKumaMonitors(text) {
+    var all = [];
     String(text).split('\n').forEach(function (line) {
       var m = /^monitor_status\{([^}]*)\}\s+(\S+)/.exec(line);
-      if (!m || Number(m[2]) !== 0) return;
+      if (!m) return;
       var n = /monitor_name="((?:[^"\\]|\\.)*)"/.exec(m[1]);
-      down.push(n ? n[1] : 'unknown monitor');
+      all.push({ name: n ? n[1] : 'unknown monitor', status: Number(m[2]) });
     });
-    return down;
+    return all;
   }
 
   function sparklinePath(values, w, h) {
@@ -46,7 +46,7 @@
     }).join(' ');
   }
 
-  var api = { level: level, overallStatus: overallStatus, parseKumaDown: parseKumaDown, sparklinePath: sparklinePath };
+  var api = { level: level, overallStatus: overallStatus, parseKumaMonitors: parseKumaMonitors, sparklinePath: sparklinePath };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.WallMonitor = api;
 })(typeof window !== 'undefined' ? window : this);

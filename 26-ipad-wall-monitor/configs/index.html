@@ -16,18 +16,22 @@
   .v.warn { color: #e3b341; } .v.crit { color: #f85149; }
   svg { width: 100%; height: 36px; margin-top: 6px; }
   path { fill: none; stroke: #58a6ff; stroke-width: 2; }
+  #services { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 12px; }
+  .chip { padding: 4px 12px; border-radius: 14px; font-size: 17px; color: #000; background: #8b949e; }
+  .chip.s0 { background: #f85149; } .chip.s1 { background: #3fb950; } .chip.s2 { background: #e3b341; }
   #attention { padding: 0 18px 18px; } #attention li { margin: 4px 0; } #attention li.crit { color: #f85149; }
 </style>
 </head>
 <body>
 <div id="banner" class="stale">Loading…</div>
 <div id="tiles"></div>
+<div id="services"></div>
 <ul id="attention"></ul>
 <script src="monitor.js"></script>
 <script>
 var W = window.WallMonitor;
 var src = { prom: { lastOk: null }, am: { lastOk: null }, kuma: { lastOk: null } };
-var data = { hosts: [], alerts: [], kumaDown: [] };
+var data = { hosts: [], alerts: [], kuma: [] };
 
 async function get(url, key, parse) {
   var ctl = new AbortController();
@@ -57,7 +61,7 @@ async function refresh() {
   if (up) {
     var cpu = byInstance(await q('100 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100'));
     var ram = byInstance(await q('(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100'));
-    var disk = byInstance(await q('max by (instance) (100 - node_filesystem_avail_bytes{fstype=~"xfs|ext4"} / node_filesystem_size_bytes{fstype=~"xfs|ext4"} * 100)'));
+    var disk = byInstance(await q('max by (instance) (100 - node_filesystem_avail_bytes{fstype=~"xfs|ext4|zfs"} / node_filesystem_size_bytes{fstype=~"xfs|ext4|zfs"} * 100)'));
     var upt = byInstance(await q('time() - node_boot_time_seconds'));
     var end = Math.floor(Date.now() / 1000);
     var hist = await get('/prom/api/v1/query_range?query=' + encodeURIComponent('100 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100') +
@@ -66,13 +70,13 @@ async function refresh() {
     if (hist && hist.data) hist.data.result.forEach(function (s) { series[s.metric.instance] = s.values.map(function (v) { return parseFloat(v[1]); }); });
     data.hosts = up.map(function (s) {
       var i = s.metric.instance;
-      return { name: i, up: s.value[1] === '1', cpu: cpu[i], ram: ram[i], disk: disk[i], uptime: upt[i], spark: series[i] || [] };
+      return { name: s.metric.node || i, up: s.value[1] === '1', cpu: cpu[i], ram: ram[i], disk: disk[i], uptime: upt[i], spark: series[i] || [] };
     });
   }
   var al = await get('/am/api/v2/alerts?active=true&silenced=false&inhibited=false', 'am', function (r) { return r.json(); });
   if (Array.isArray(al)) data.alerts = al; // a 200 that isn't a list must not reach render()
   var kt = await get('/kuma/metrics', 'kuma', function (r) { return r.text(); });
-  if (kt !== null) data.kumaDown = W.parseKumaDown(kt);
+  if (kt !== null) data.kuma = W.parseKumaMonitors(kt);
   render();
 }
 
@@ -83,7 +87,9 @@ function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.cl
 function render() {
   var now = Date.now();
   var hostsDown = data.hosts.filter(function (h) { return !h.up; }).length; // don't wait for the 30 s InstanceDown rule
-  var status = W.overallStatus(src, data.hosts.length, data.alerts.length + hostsDown, data.kumaDown.length, now);
+  var kumaDown = data.kuma.filter(function (m) { return m.status === 0; });
+  var kumaStale = src.kuma.lastOk === null || now - src.kuma.lastOk > 60000;
+  var status = W.overallStatus(src, data.hosts.length, data.alerts.length + hostsDown, kumaDown.length, data.kuma.length, now);
   var b = document.getElementById('banner');
   b.className = status;
   var oldest = Math.max(now - (src.prom.lastOk || 0), now - (src.am.lastOk || 0));
@@ -114,8 +120,13 @@ function render() {
     var l = a.labels || {};
     list.appendChild(el('li', l.severity === 'critical' ? 'crit' : '', (l.alertname || 'alert') + (l.name ? ' (' + l.name + ')' : '') + (l.instance ? ' — ' + l.instance : '')));
   });
-  data.kumaDown.forEach(function (n) { list.appendChild(el('li', 'crit', 'Kuma: ' + n + ' is down')); });
-  if (src.kuma.lastOk === null || now - src.kuma.lastOk > 60000) list.appendChild(el('li', 'crit', 'Kuma unreachable'));
+  kumaDown.forEach(function (m) { list.appendChild(el('li', 'crit', 'Kuma: ' + m.name + ' is down')); });
+  if (kumaStale) list.appendChild(el('li', 'crit', 'Kuma unreachable'));
+  else if (!data.kuma.length) list.appendChild(el('li', 'crit', 'Kuma reports no monitors'));
+
+  // No chips from old data: a stale green chip would lie.
+  var chips = document.getElementById('services'); chips.textContent = '';
+  if (!kumaStale) data.kuma.forEach(function (m) { chips.appendChild(el('span', 'chip s' + m.status, m.name)); });
 }
 
 // Chained, not setInterval: a slow cycle never overlaps the next one.
