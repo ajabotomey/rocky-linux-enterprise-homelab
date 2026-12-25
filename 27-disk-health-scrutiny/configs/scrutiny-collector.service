@@ -1,0 +1,10 @@
+[Unit]
+Description=Scrutiny SMART collector (sends disk data to the Scrutiny hub on rocky-lab01)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Runs as root: smartctl needs raw access to /dev/sd*.
+# Hub address is the Scrutiny web port on rocky-lab01 (Quadlet, host network).
+ExecStart=/usr/local/bin/scrutiny-collector-metrics run --api-endpoint http://192.168.1.166:6060

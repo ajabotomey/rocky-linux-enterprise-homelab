@@ -3,7 +3,9 @@ Description=Scrutiny SMART disk-health dashboard (web + InfluxDB, omnibus)
 After=network-online.target
 
 [Container]
-Image=ghcr.io/analogj/scrutiny:master-omnibus
+# Omnibus image: bundles the web app and InfluxDB in one container. Its built-in collector sees no disks on this host; SMART collection runs on Proxmox (scrutiny-collector.timer).
+# The web-only image needs a separate InfluxDB, so it was not used.
+Image=ghcr.io/analogj/scrutiny:v0.11.0-omnibus
 ContainerName=scrutiny
 # Host network matches the other rootless Quadlets on this host.
 Network=host
