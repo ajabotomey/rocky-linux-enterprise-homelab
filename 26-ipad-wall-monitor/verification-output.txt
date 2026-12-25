@@ -50,3 +50,7 @@ Rollback test: invalid-YAML chat_id -> amtool failed -> backup restored, Alertma
 Real run x2: run 1 pi400 changed=1 (dir mode), lab01 changed=2 (install, restart); run 2 pi400 changed=0, install task ok (idempotent). amtool step passed under :ro,Z. /-/ready OK.
 Post-deploy test alert Lab26PostDeploy posted; phone delivery CONFIRMED; iPad banner turned amber showing Lab26PostDeploy (alert path end to end). Resolved message not checked.
 Not verified: Gitea Actions workflow_dispatch deploy job; "amtool passes but Alertmanager won't start" rollback path; rescue does not wait for /-/ready.
+
+== CI deploy (2026-12-25) ==
+Push to Gitea main: validate and deploy-wall-monitor jobs both green (seen in the Gitea UI, log not captured).
+Manual workflow_dispatch deploy still not exercised.

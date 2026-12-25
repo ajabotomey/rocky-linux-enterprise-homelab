@@ -1,12 +1,11 @@
-﻿# Lab 25: TP-Link TL-SG108E Managed Switch & VLAN Preparation
+# Lab 25: TP-Link TL-SG108E Managed Switch & VLAN Preparation
 
 ## Scenario & Objective
 A TP-Link TL-SG108E (8-port Easy Smart managed switch, hardware 6.0, firmware 1.0.0 build 20250710) was added to the home LAN. The aim is to secure the switch, document its port layout, and route VLANs through OPNsense running on the Lenovo M93p (`pve-fw01`) using a router-on-a-stick design.
 
 VLANs 10, 20, 30 and 40 are created, and the switch trunk to the M93p is in place. VLAN 10 is live on the M93p (Proxmox management and the OPNsense LAN). OPNsense now routes VLANs 20, 30 and 40 (VLAN devices, addresses, DHCP, DNS and firewall rules are configured), The main PC's USB adapter is the first device on VLAN 30 (port 4), and it has internet access. The live test with a server device on VLAN 20 is still pending.
 
-## Current State
-
+## Architecture
 ### Management
 | Setting | Value |
 |---------|-------|
@@ -42,8 +41,7 @@ The M93p's WAN goes out a separate USB adapter (`nic0`), which is cabled to Star
 
 Port 5 is the M93p trunk, tagged on VLANs 20, 30 and 40. Port 4 is untagged on VLAN 30 only, for the PC's USB adapter. Port 1 is the PC's admin link on VLAN 10. Ports 2 and 3 stay on VLAN 1.
 
-## OPNsense Configuration (VM 100, OPNsense 26.7)
-
+### OPNsense Configuration (VM 100, OPNsense 26.7)
 The trunk NIC is `net2` (`vtnet2`, tagged 20, 30 and 40 on `vmbr0`). The LAN is `vtnet0` and the WAN is `vtnet1`.
 
 | OPNsense interface | Device | Parent / tag | Address |
@@ -73,7 +71,7 @@ SERVERS was checked from the shell with `pfctl -sr | grep vlan01`, and the rule 
 
 Firewall policy: VLANs 20, 30 and 40 reach the internet only, not each other or the lab.
 
-## Steps Taken
+## Implementation Summary
 1. Found the switch with the TP-Link Easy Smart Configuration Utility (Scan).
 2. Logged in and changed the admin password.
 3. Changed the management address from `192.168.0.1` to `192.168.1.250`: **System → IP Setting**, DHCP set to Disable, then the static IP, mask, and gateway entered.
@@ -88,8 +86,12 @@ Firewall policy: VLANs 20, 30 and 40 reach the internet only, not each other or 
 12. Enabled Kea DHCPv4 on the three VLANs, with a subnet and pool for each.
 13. Enabled Unbound on the VLAN interfaces. A lookup via `10.0.20.1` returned an answer. That check ran from OPNsense itself, so it does not prove a VLAN device can reach DNS.
 14. Added the four firewall rules to SERVERS, CLIENTS and GUESTS (see above) and applied them.
-15. Split the PC across two adapters. The built-in Intel adapter (port 1, VLAN 10, `10.0.0.2/24`) is the admin path. The USB Realtek adapter (port 4, VLAN 30) gets DHCP from Kea. Verified: admin pings reply, the USB adapter gets `10.0.30.101`, `1.1.1.1` and `google.com` reply, and Windows routes internet traffic through the USB adapter (metric 25, against Wi-Fi at 30). An earlier attempt to put admin on the USB adapter on port 1 failed to reach `10.0.0.1`. The cause was not found, and the layout was kept as it is now.
-16. Reached the switch management page from the PC over the admin path. Windows sent `192.168.1.250` out `Ethernet 3` (the USB adapter, default route `10.0.30.1`), even with a `192.168.1.0/24` route on Wi-Fi, so pings timed out. The cause was not found. Workaround: a persistent host route on the PC, `route add 192.168.1.250 mask 255.255.255.255 10.0.0.1 if 6 -p`, so the switch is reached through OPNsense. Verified: the switch page loads and logs in, and `1.1.1.1` still goes out `Ethernet 3` via `10.0.30.1`. Other house-LAN hosts need their own `/32` routes through `10.0.0.1`. Do not add another `/24`. Nothing on the switch or OPNsense was changed for this.
+15. Split the PC across two adapters. The built-in Intel adapter (port 1, VLAN 10, `10.0.0.2/24`) is the admin path. The USB Realtek adapter (port 4, VLAN 30) gets DHCP from Kea. Verified: admin pings reply, the USB adapter gets `10.0.30.101`, `1.1.1.1` and `google.com` reply, and Windows routes internet traffic through the USB adapter (metric 25, against Wi-Fi at 30).
+16. Added a persistent host route on the PC so the switch page is reached through OPNsense (see Problems Hit and Fixes).
+
+## Problems Hit and Fixes
+* **Admin over the USB adapter.** An earlier attempt to put admin on the USB adapter on port 1 failed to reach `10.0.0.1`. The cause was not found, and the layout was kept as it is now.
+* **Switch page unreachable from the PC.** Reached the switch management page from the PC over the admin path. Windows sent `192.168.1.250` out `Ethernet 3` (the USB adapter, default route `10.0.30.1`), even with a `192.168.1.0/24` route on Wi-Fi, so pings timed out. The cause was not found. Workaround: a persistent host route on the PC, `route add 192.168.1.250 mask 255.255.255.255 10.0.0.1 if 6 -p`, so the switch is reached through OPNsense. Verified: the switch page loads and logs in, and `1.1.1.1` still goes out `Ethernet 3` via `10.0.30.1`. Other house-LAN hosts need their own `/32` routes through `10.0.0.1`. Do not add another `/24`. Nothing on the switch or OPNsense was changed for this.
 
 ## Rules For Future Changes
 - **Never change port 8 or VLAN 1** until OPNsense is routing. Port 8 is the only link to the router.
@@ -99,7 +101,10 @@ Firewall policy: VLANs 20, 30 and 40 reach the internet only, not each other or 
 - **Port 5 is the M93p.** Do not untag VLAN 10 on port 5 or change its PVID. That cuts off Proxmox management.
 - **Use a rollback timer** for any change to `/etc/network/interfaces` on `pve-fw01`, and keep a backup copy of the file before editing it.
 
-## Next Steps
+## Proof of Work
+No captured output yet. The results above were checked by hand and by screenshot.
+
+## Follow-Ups
 1. **Done:** port 5 trunk (VLANs 20, 30, 40 tagged; VLAN 10 untagged; not in VLAN 1).
 2. **Done:** OPNsense VLAN devices, addresses, Kea DHCP, Unbound, outbound NAT and firewall rules for SERVERS, CLIENTS and GUESTS.
 3. **Test:** move one device onto a VLAN 20 port. Port 4 is now the PC's USB adapter, so use a free port or move a device first. Confirm it gets a `10.0.20.x` lease, internet works, DNS works from the device, and it cannot reach `10.0.0.10`, `10.0.0.1` or `192.168.1.1`. The gateway `10.0.20.1` does not answer ping, because it falls in the blocked 10.0.0.0/8 range. DNS to it still works.
@@ -108,7 +113,7 @@ Firewall policy: VLANs 20, 30 and 40 reach the internet only, not each other or 
 6. **Later:** LAN and WAN firewall review, Unbound DNSBL, and split DNS for `ajhomelab.com`.
 7. **Record** the final state in this README.
 
-## Status
+### Status
 - [x] Switch reachable and admin password changed
 - [x] Management address set to `192.168.1.250`
 - [x] VLANs 10, 20, 30, 40 created (port 4 tagged)
@@ -124,6 +129,5 @@ Firewall policy: VLANs 20, 30 and 40 reach the internet only, not each other or 
 - [ ] Live test: one device on a VLAN port (DHCP, internet, DNS, blocked access to the lab and house LAN)
 - [ ] Devices moved onto VLANs
 
-## Related
+### Related
 - Lab 22, WireGuard VPN and segmentation: the remote-access path to the LAN
-
