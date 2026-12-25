@@ -30,7 +30,9 @@
   .m.warn b { color: #f0b53a; } .m.warn i { background: #f0b53a; }
   .m.crit b { color: #ff6b61; } .m.crit i { background: #ff6b61; }
   .down .big { font-size: 46px; font-weight: 800; color: #ffc1bc; margin: auto; }
-  svg { width: 100%; height: 16px; flex: 1 0 16px; max-height: 64px; margin-top: 4px; }
+  /* Safari 16 sizes a flex-item svg from its viewBox ratio, so a box sets the height and the svg fills it. */
+  .spark { position: relative; flex: 1 1 0; min-height: 16px; max-height: 64px; margin-top: 4px; }
+  svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
   path { fill: none; stroke: #6cb2ff; stroke-width: 2; vector-effect: non-scaling-stroke; }
   #services { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0 16px 8px; }
   .svc { display: flex; align-items: center; gap: 9px; padding: 5px 12px; border-radius: 10px; background: #171a20; font-size: 17px; line-height: 1.2; }
@@ -143,7 +145,7 @@ function render() {
       var svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 100 20'); svg.setAttribute('preserveAspectRatio', 'none');
       svg.setAttribute('aria-label', 'CPU, last hour');
       var p = document.createElementNS(ns, 'path'); p.setAttribute('d', W.sparklinePath(h.spark, 100, 20)); svg.appendChild(p);
-      t.appendChild(svg);
+      var spark = el('div', 'spark'); spark.appendChild(svg); t.appendChild(spark);
     }
     tiles.appendChild(t);
   });
