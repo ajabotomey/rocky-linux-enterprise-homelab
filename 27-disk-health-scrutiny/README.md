@@ -3,7 +3,7 @@
 ## Scenario & Objective
 The Proxmox host's `sda` (931.5 GB `ST1000LM024`) holds the boot disk, swap, root and the LVM thin pool that runs every VM. Its overall SMART status still says PASSED, but its attributes show errors. This lab makes disk health visible and alerting, so a failing disk is caught before the VMs lose data.
 
-Current reading (2026-12-25): `sda` has 1398 `Reported_Uncorrect` errors, 1 `Current_Pending_Sector`, and 0 `Reallocated_Sector_Ct`. `sdb` has no bad sectors. Both are reported by the iPad wall monitor (Lab 26).
+Current reading (2026-12-25): `sda` has 1397 `Reported_Uncorrect` errors, 1 `Current_Pending_Sector`, and 0 `Reallocated_Sector_Ct`. `sdb` has no bad sectors. Both are reported by the iPad wall monitor (Lab 26), whose tile adds the three counts together (1398 for `sda`).
 
 ## Architecture
 ```
@@ -58,6 +58,8 @@ Scrutiny adds a SMART history dashboard and Telegram notifications. It is a seco
 | `configs/disk-alert-rules.yml` | `rule_files` in `prometheus.yml` on `rocky-lab01` | Live, 4 rules loaded |
 | `configs/scrutiny.container` | `~/.config/containers/systemd/` on `rocky-lab01` | Written, not started |
 | `configs/scrutiny.env.example` | Copy to `~/scrutiny/scrutiny.env` on `rocky-lab01`, mode 600 | Template only. The filled-in file is on the host and not in git |
+
+[`verification-output.txt`](./verification-output.txt): exporter service and version, and the `sda` SMART attributes.
 
 ## Follow-Ups
 - `sda`: run `smartctl -l error /dev/sda` and `journalctl -k | grep -i 'I/O error'` on the Proxmox host, then record the result here.
