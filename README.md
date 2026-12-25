@@ -1,6 +1,6 @@
 # Enterprise Linux & Proxmox Homelab
 
-A hands-on multi-node infrastructure lab built on **Proxmox VE** using **Rocky Linux**, designed to simulate real-world Enterprise Linux administration, identity management, internal PKI, secrets management, network segmentation & VPN, security hardening, storage architecture, database administration, automation, observability, centralized logging, incident alerting, host intrusion detection, disaster recovery, immutable golden images, Infrastructure as Code, container orchestration, self-hosted CI/CD, off-host monitoring, and a self-hosted password manager behind a TLS reverse proxy.
+A hands-on multi-node infrastructure lab built on **Proxmox VE** using **Rocky Linux**, designed to simulate real-world Enterprise Linux administration, identity management, internal PKI, secrets management, network segmentation & VPN, security hardening, storage architecture, database administration, automation, observability, centralized logging, incident alerting, host intrusion detection, disaster recovery, immutable golden images, Infrastructure as Code, container orchestration, self-hosted CI/CD, off-host monitoring, a self-hosted password manager behind a TLS reverse proxy, managed-switch VLANs, an iPad wall monitor, and SMART disk health monitoring.
 
 ## Network Topology
 
@@ -47,7 +47,7 @@ flowchart TB
         subgraph PIS["Raspberry Pis (outside Proxmox)"]
             direction TB
             PI5["Raspberry Pi 5 · 192.168.1.75 (Debian 13)<br/>Nginx Proxy Manager (:80/:443 · admin at npm.ajhomelab.com)<br/>Vaultwarden 1.37.5 · vaultwarden.ajhomelab.com<br/>Nightly backup (03:30 GMT) · ufw LAN-only"]
-            PI4["Raspberry Pi 400 · ajhomelab-node2 · 192.168.1.209 (wired primary, Wi-Fi backup 192.168.1.210)<br/>Uptime Kuma 2.x at kuma.ajhomelab.com (:3001 from Pi 5 only)<br/>Off-host monitors · Telegram alerts · nightly backup (03:00)"]
+            PI4["Raspberry Pi 400 · ajhomelab-node2 · 192.168.1.209 (wired primary, Wi-Fi backup 192.168.1.210)<br/>Uptime Kuma 2.x at kuma.ajhomelab.com (:3001 from Pi 5 only)<br/>Off-host monitors · Telegram alerts · nightly backup (03:00)<br/>Wall monitor page (:8080, Lab 26)"]
         end
     end
 
@@ -86,6 +86,8 @@ flowchart TB
     PI4 -->|"HTTP(S) / SSH checks"| IDM
     PI4 -->|"HTTPS check"| PI5
     PI4 -->|"Alerts"| TG
+    PI4 -->|"Wall monitor queries (:9091, :9093)"| POD
+    IPAD["iPad wall display"] -->|"HTTP :8080"| PI4
     PI5 -.->|"DNS-01 TXT challenge"| CF
     LE -.->|"Certificate issuance"| PI5
 ```
@@ -94,7 +96,7 @@ flowchart TB
 
 | Segment | Range | Notes |
 | :--- | :--- | :--- |
-| Home LAN | `192.168.1.0/24` | Router at `192.168.1.1`. Hosts: Proxmox host `.50`, `rocky-lab01` `.166`, `rocky-nfs01` `.41`, `rocky-idm01` `.219`, Raspberry Pi 5 `.75`, Raspberry Pi 400 `.209` (Wi-Fi, DHCP, may change) |
+| Home LAN | `192.168.1.0/24` | Router at `192.168.1.1`. Hosts: Proxmox host `.50`, `rocky-lab01` `.166`, `rocky-nfs01` `.41`, `rocky-idm01` `.219`, Raspberry Pi 5 `.75`, Raspberry Pi 400 `.209` (Wi-Fi, static; wired primary) |
 | WireGuard tunnel | `10.200.0.0/24` | Gateway `10.200.0.1` on `rocky-lab01` (Lab 22). Clients route `10.200.0.0/24` and `192.168.1.0/24` |
 | Internal DNS | `lab.local` | FreeIPA BIND on `rocky-idm01` (`grafana.lab.local`, `git.lab.local`) |
 | Public DNS | `ajhomelab.com` | Cloudflare, DNS only, A records to LAN addresses. Wildcard certificate for `*.ajhomelab.com` (Lab 24) |
@@ -108,7 +110,7 @@ Remote access uses only the WireGuard port (`51820/udp`). No service is port-for
   * `rocky-nfs01.lab.local` (`192.168.1.41`) — Centralized Kerberized NFSv4 Storage & Backup Server
   * `rocky-idm01.lab.local` (`192.168.1.219`) — FreeIPA (IdM) Domain Controller (LDAP + Kerberos + DNS + Dogtag PKI CA)
 * **Raspberry Pi 5** (`192.168.1.75`, Debian 13) — Nginx Proxy Manager as the TLS front door for home services, with its admin UI at `https://npm.ajhomelab.com`, and the Vaultwarden password manager (Lab 24)
-* **Raspberry Pi 400** (`ajhomelab-node2`, `192.168.1.209` wired primary, `192.168.1.210` Wi-Fi backup, static addresses set on the Pi, see Lab 23) — Off-host Uptime Kuma monitor at `https://kuma.ajhomelab.com` with Telegram alerts, so it keeps watching when the lab is down (Lab 23)
+* **Raspberry Pi 400** (`ajhomelab-node2`, `192.168.1.209` wired primary, `192.168.1.210` Wi-Fi backup, static addresses set on the Pi, see Lab 23) — Off-host Uptime Kuma monitor at `https://kuma.ajhomelab.com` with Telegram alerts, so it keeps watching when the lab is down (Lab 23). It also serves the iPad wall monitor on `:8080` (Lab 26)
 * **Raspberry Pi rebuild and restore** — Ansible playbooks in `07-ansible-automation/` rebuild both Pis from this repo and restore their data from the encrypted off-site backups (Lab 07)
 * **Core Focus:** RHCSA/RHCE-aligned systems administration, SELinux enforcement, LVM & Kerberized NFSv4 storage, PostgreSQL administration & DR, OpenBao secrets management, WireGuard VPN & `firewalld` segmentation, systemd, rootless Podman, k3s container orchestration, Ansible automation, FreeIPA centralized identity & PKI, Nginx TLS reverse proxy, Nginx Proxy Manager with Let's Encrypt DNS-01, Vaultwarden, Prometheus/Grafana observability, Alertmanager incident response, Uptime Kuma off-host monitoring, Loki centralized logging, host security monitoring (`auditd`/`Fail2ban`/`AIDE`), Proxmox backup/DR, Packer golden images, OpenTofu Infrastructure as Code, and Gitea Actions CI/CD.
 
@@ -141,6 +143,9 @@ Remote access uses only the WireGuard port (`51820/udp`). No service is port-for
 | 22 | [WireGuard VPN & Segmentation](./22-wireguard-vpn-network-segmentation/) | `wireguard`, `wg-quick`, `firewalld` zones/masquerade, `sysctl` | Completed |
 | 23 | [Off-Host Monitoring (`Uptime Kuma`)](./23-off-host-monitoring-raspberry-pi/) | `uptime-kuma`, rootless Podman Quadlet, Telegram alerts, key-only `sshd` | Completed |
 | 24 | [Password Manager behind NPM (`Vaultwarden`)](./24-vaultwarden-npm-raspberry-pi5/) | `vaultwarden`, `nginx-proxy-manager`, Cloudflare DNS-01 wildcard cert, rootless Podman, nightly backups | Completed |
+| 25 | [Managed Switch & VLANs](./25-tp-link-managed-switch-vlans/) | TP-Link TL-SG108E, 802.1Q VLANs, OPNsense router-on-a-stick | In progress |
+| 26 | [iPad Wall Monitor](./26-ipad-wall-monitor/) | `nginx` Podman Quadlet, Prometheus, Alertmanager, Uptime Kuma metrics, Ansible, Gitea Actions deploy | Completed |
+| 27 | [Disk Health Monitoring (`SMART`)](./27-disk-health-scrutiny/) | `smartctl_exporter`, Prometheus alert rules, Scrutiny (planned) | In progress |
 
 ## Repository Conventions
 * **`configs/`, Manifests, Workflows, Playbooks & IaC:** Sanitized production configuration files, systemd units, Quadlets, Gitea Actions workflows, Kubernetes YAML manifests, Ansible playbooks, Packer templates, and OpenTofu HCL files directly from lab servers.

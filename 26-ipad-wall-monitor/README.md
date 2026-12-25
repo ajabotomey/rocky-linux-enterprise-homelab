@@ -1,7 +1,5 @@
 # Lab 26: iPad Wall Monitor
 
-> **Folder name:** this repo already has `26-log-analysis-failed-logins` (in planning). Renumber one of them before merging.
-
 ## Scenario & Objective
 An old iPad 5th gen (A9, 2 GB RAM, iPadOS 16.7, Safari 16) is mounted as a status wall for the whole homelab. It shows one banner (green, amber or red), a card per host (CPU, RAM, disk, uptime, a one-hour CPU sparkline) and a list of what needs attention. Uptime Kuma alone was rejected: it only knows if a service answers, not how a host is doing.
 
