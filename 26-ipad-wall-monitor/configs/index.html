@@ -56,7 +56,7 @@
 <script>
 var W = window.WallMonitor;
 var src = { prom: { lastOk: null }, am: { lastOk: null }, kuma: { lastOk: null } };
-var data = { hosts: [], alerts: [], kuma: [] };
+var data = { hosts: [], alerts: [], kuma: [], disks: [] };
 
 async function get(url, key, parse) {
   var ctl = new AbortController();
@@ -98,6 +98,9 @@ async function refresh() {
       return { name: s.metric.node || i, up: s.value[1] === '1', cpu: cpu[i], ram: ram[i], disk: disk[i], uptime: upt[i], spark: series[i] || [] };
     });
   }
+  // SMART attribute counts per disk; sda is failing while overall SMART still says PASSED.
+  var bad = await q('sum by (device) (smartctl_device_attribute{attribute_value_type="raw",attribute_name=~"Current_Pending_Sector|Reported_Uncorrect|Reallocated_Sector_Ct"})');
+  if (bad) data.disks = bad.map(function (s) { return { name: s.metric.device, bad: Number(s.value[1]) }; });
   var al = await get('/am/api/v2/alerts?active=true&silenced=false&inhibited=false', 'am', function (r) { return r.json(); });
   if (Array.isArray(al)) data.alerts = al; // a 200 that isn't a list must not reach render()
   var kt = await get('/kuma/metrics', 'kuma', function (r) { return r.text(); });
@@ -147,6 +150,12 @@ function render() {
       var p = document.createElementNS(ns, 'path'); p.setAttribute('d', W.sparklinePath(h.spark, 100, 20)); svg.appendChild(p);
       var spark = el('div', 'spark'); spark.appendChild(svg); t.appendChild(spark);
     }
+    tiles.appendChild(t);
+  });
+  data.disks.forEach(function (d) {
+    var t = el('section', 'tile' + (d.bad > 0 ? ' crit' : ''));
+    var head = el('div', 'head'); head.appendChild(el('h2', '', 'Disk ' + d.name)); t.appendChild(head);
+    t.appendChild(el('div', 'big', d.bad > 0 ? d.bad + ' bad-sector errors' : 'No bad sectors'));
     tiles.appendChild(t);
   });
 
