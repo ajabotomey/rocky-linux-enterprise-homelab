@@ -2,6 +2,7 @@
 server {
     listen 8080;
     server_name _;
+    add_header Cache-Control no-cache;  # Safari must revalidate, or the kiosk keeps the old page after a deploy
     if ($request_method !~ ^(GET|HEAD)$) { return 405; }  # read-only kiosk; nothing here accepts writes
 
     location = / { root /usr/share/nginx/html; try_files /index.html =404; }  # alias on a URI ending in / makes the index module look for index.html/index.html

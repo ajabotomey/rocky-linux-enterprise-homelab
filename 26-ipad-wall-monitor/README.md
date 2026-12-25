@@ -8,8 +8,8 @@ An old iPad 5th gen (A9, 2 GB RAM, iPadOS 16.7, Safari 16) is mounted as a statu
 ## Architecture
 ```
 iPad (Safari 16) --HTTP:8080--> Pi 400 nginx (Quadlet, host network)
-                                  |-- /prom/api/v1/query*  -> rocky-lab01:9091 (Prometheus)
-                                  |-- /am/api/v2/alerts    -> rocky-lab01:9093 (Alertmanager)
+                                  |-- /prom/api/v1/query*  -> 192.168.1.166:9091 (Prometheus)
+                                  |-- /am/api/v2/alerts    -> 192.168.1.166:9093 (Alertmanager)
                                   `-- /kuma/metrics        -> 127.0.0.1:3001  (Kuma; key added by nginx)
 ```
 | Part | Where | Notes |
