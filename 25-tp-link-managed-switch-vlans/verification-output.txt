@@ -1,0 +1,22 @@
+Lab 25 verification (real outputs, captured 2026-12-25)
+
+== Addresses and bridge VLANs (pve-fw01) ==
+root@pve-fw01:~# ip -4 -br addr; bridge -compressvlans vlan show
+lo               UNKNOWN        127.0.0.1/8
+vmbr0            UP             10.0.0.10/24
+port              vlan-id
+nic1              2-9
+                  10 PVID Egress Untagged
+                  11-4094
+nic0              1 PVID Egress Untagged
+vmbr0             10 PVID Egress Untagged
+vmbr1             1 PVID Egress Untagged
+tap100i0          10 PVID Egress Untagged
+tap100i1          1 PVID Egress Untagged
+fwbr100i1         1 PVID Egress Untagged
+fwpr100p1         1 PVID Egress Untagged
+fwln100i1         1 PVID Egress Untagged
+tap100i2          1 PVID Egress Untagged
+                  20
+                  30
+                  40

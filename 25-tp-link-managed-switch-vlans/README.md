@@ -102,7 +102,7 @@ Firewall policy: VLANs 20, 30 and 40 reach the internet only, not each other or 
 - **Use a rollback timer** for any change to `/etc/network/interfaces` on `pve-fw01`, and keep a backup copy of the file before editing it.
 
 ## Proof of Work
-No captured output yet. The results above were checked by hand and by screenshot.
+[`verification-output.txt`](./verification-output.txt): `pve-fw01` address and bridge VLANs. `nic1` carries VLAN 10 untagged and allows 2-4094 tagged, so the switch is what limits the trunk to 20, 30 and 40. The other results above were checked by hand and by screenshot.
 
 ## Follow-Ups
 1. **Done:** port 5 trunk (VLANs 20, 30, 40 tagged; VLAN 10 untagged; not in VLAN 1).
