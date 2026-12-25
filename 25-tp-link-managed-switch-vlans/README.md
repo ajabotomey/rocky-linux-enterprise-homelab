@@ -60,14 +60,16 @@ Gateway rules on the VLAN interfaces are disabled, so OPNsense does not try to u
 
 **Outbound NAT (Firewall → NAT → Source NAT):** Automatic Source NAT rule generation. The generated rule translates the LAN, SERVERS, CLIENTS and GUESTS networks to the WAN address.
 
-**Firewall rules:** each VLAN interface has the same four rules, in this order:
+**Firewall rules:** the three VLAN interfaces share this order:
 
 1. Pass, TCP/UDP, source the VLAN net, destination This Firewall, port 53 (DNS to the gateway only)
-2. Block, any, source the VLAN net, destination `10.0.0.0/8` (no access to the Proxmox, OPNsense LAN and other 10.x networks)
-3. Block, any, source the VLAN net, destination `192.168.0.0/16` (no access to the house LAN or Starlink)
-4. Pass, any, source the VLAN net, destination any (internet)
+2. CLIENTS only: pass ICMP echo, source the VLAN net, destination This Firewall (ping the gateway)
+3. Block, any, source the VLAN net, destination `10.0.0.0/8` (no access to the Proxmox, OPNsense LAN and other 10.x networks)
+4. Block, any, source the VLAN net, destination `192.168.0.0/16` (no access to the house LAN or Starlink)
+5. Block, TCP, source the VLAN net, destination This Firewall, ports SSH, HTTP and HTTPS (no management access)
+6. Pass, any, source the VLAN net, destination any (internet)
 
-SERVERS was checked from the shell with `pfctl -sr | grep vlan01`, and the rule order matched. CLIENTS and GUESTS were checked on screen.
+All three were checked from the shell with `sudo pfctl -sr | grep vlan0` (see `verification-output.txt`). The DHCP pass rules above them in that output are added by OPNsense.
 
 Firewall policy: VLANs 20, 30 and 40 reach the internet only, not each other or the lab.
 
@@ -85,7 +87,7 @@ Firewall policy: VLANs 20, 30 and 40 reach the internet only, not each other or 
 11. Created VLAN devices `vlan01`, `vlan02` and `vlan03` (tags 20, 30, 40 on `vtnet2`) and assigned them as SERVERS, CLIENTS and GUESTS, each on `.1/24`.
 12. Enabled Kea DHCPv4 on the three VLANs, with a subnet and pool for each.
 13. Enabled Unbound on the VLAN interfaces. A lookup via `10.0.20.1` returned an answer. That check ran from OPNsense itself, so it does not prove a VLAN device can reach DNS.
-14. Added the four firewall rules to SERVERS, CLIENTS and GUESTS (see above) and applied them.
+14. Added the firewall rules to SERVERS, CLIENTS and GUESTS (see above) and applied them.
 15. Split the PC across two adapters. The built-in Intel adapter (port 1, VLAN 10, `10.0.0.2/24`) is the admin path. The USB Realtek adapter (port 4, VLAN 30) gets DHCP from Kea. Verified: admin pings reply, the USB adapter gets `10.0.30.101`, `1.1.1.1` and `google.com` reply, and Windows routes internet traffic through the USB adapter (metric 25, against Wi-Fi at 30).
 16. Added a persistent host route on the PC so the switch page is reached through OPNsense (see Problems Hit and Fixes).
 
@@ -102,7 +104,7 @@ Firewall policy: VLANs 20, 30 and 40 reach the internet only, not each other or 
 - **Use a rollback timer** for any change to `/etc/network/interfaces` on `pve-fw01`, and keep a backup copy of the file before editing it.
 
 ## Proof of Work
-[`verification-output.txt`](./verification-output.txt): `pve-fw01` address and bridge VLANs. `nic1` carries VLAN 10 untagged and allows 2-4094 tagged, so the switch is what limits the trunk to 20, 30 and 40. The other results above were checked by hand and by screenshot.
+[`verification-output.txt`](./verification-output.txt): `pve-fw01` address and bridge VLANs, and the OPNsense firewall rules on the three VLANs. `nic1` carries VLAN 10 untagged and allows 2-4094 tagged, so the switch is what limits the trunk to 20, 30 and 40. The other results above were checked by hand and by screenshot.
 
 ## Follow-Ups
 1. **Done:** port 5 trunk (VLANs 20, 30, 40 tagged; VLAN 10 untagged; not in VLAN 1).
@@ -124,7 +126,7 @@ Firewall policy: VLANs 20, 30 and 40 reach the internet only, not each other or 
 - [x] Kea DHCP pools for VLANs 20, 30, 40
 - [x] Unbound listening on SERVERS, CLIENTS and GUESTS
 - [x] Outbound NAT on Automatic, covering all three VLANs
-- [x] Firewall rules on SERVERS, CLIENTS and GUESTS (SERVERS checked from the shell; CLIENTS and GUESTS checked on screen)
+- [x] Firewall rules on SERVERS, CLIENTS and GUESTS (all three checked from the shell)
 - [x] PC split: built-in Intel on port 1 (admin, VLAN 10), USB Realtek on port 4 (VLAN 30, DHCP, internet verified)
 - [ ] Live test: one device on a VLAN port (DHCP, internet, DNS, blocked access to the lab and house LAN)
 - [ ] Devices moved onto VLANs

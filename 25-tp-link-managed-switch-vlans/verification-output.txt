@@ -20,3 +20,41 @@ tap100i2          1 PVID Egress Untagged
                   20
                   30
                   40
+
+== Firewall rules on the VLAN interfaces (OPNsense) ==
+aj@OPNsense:~ $ sudo pfctl -sr | grep vlan0
+block drop in log on ! vlan02 inet from 10.0.30.0/24 to any
+block drop in log on ! vlan03 inet from 10.0.40.0/24 to any
+block drop in log on ! vlan01 inet from 10.0.20.0/24 to any
+pass in log quick on vlan02 inet proto udp from any port = bootpc to 255.255.255.255 port = bootps keep state label "6af2973127fa3d7b60c996267b173a18"
+pass in log quick on vlan02 proto udp from any port = bootpc to (self) port = bootps keep state label "693355483694bdf7740a5f064e2ed011"
+pass in log quick on vlan03 inet proto udp from any port = bootpc to 255.255.255.255 port = bootps keep state label "f900836b750a53d62c16fd06740d3573"
+pass in log quick on vlan03 proto udp from any port = bootpc to (self) port = bootps keep state label "fdcd74f66f6803ea3d22c0fec69be52d"
+pass in log quick on vlan01 inet proto udp from any port = bootpc to 255.255.255.255 port = bootps keep state label "3eed85023b0beb011d68a62cd0921c0e"
+pass in log quick on vlan01 proto udp from any port = bootpc to (self) port = bootps keep state label "9edbb7af52fe76c33802ee2794b463b9"
+pass in quick on vlan01 inet proto tcp from (vlan01:network) to (self) port = domain flags S/SA keep state label "28400f5d-26ab-4481-85a3-8f9d78cf4087"
+pass in quick on vlan01 inet proto udp from (vlan01:network) to (self) port = domain keep state label "28400f5d-26ab-4481-85a3-8f9d78cf4087"
+block drop in quick on vlan01 inet from (vlan01:network) to 10.0.0.0/8 label "c79407e6-bb2e-4327-aa9a-49c3f58a5827"
+block drop in quick on vlan01 inet from (vlan01:network) to 192.168.0.0/16 label "264b0927-432c-4076-9c6f-d7b2a4f2c1fb"
+block drop in quick on vlan01 inet proto tcp from (vlan01:network) to (self) port = ssh label "b4cd09e0-b650-41a6-8fca-11aa9ff2eda5"
+block drop in quick on vlan01 inet proto tcp from (vlan01:network) to (self) port = http label "b4cd09e0-b650-41a6-8fca-11aa9ff2eda5"
+block drop in quick on vlan01 inet proto tcp from (vlan01:network) to (self) port = https label "b4cd09e0-b650-41a6-8fca-11aa9ff2eda5"
+pass in quick on vlan01 inet from (vlan01:network) to any flags S/SA keep state label "d36f762b-4b78-463f-a1b7-1acb923d47b7"
+pass in quick on vlan03 inet proto tcp from (vlan03:network) to (self) port = domain flags S/SA keep state label "938b7356-c0c8-4c22-b750-f14088b5e3bc"
+pass in quick on vlan03 inet proto udp from (vlan03:network) to (self) port = domain keep state label "938b7356-c0c8-4c22-b750-f14088b5e3bc"
+block drop in quick on vlan03 inet from (vlan03:network) to 10.0.0.0/8 label "0839a7a0-499c-453b-91d8-c496cd2e86b2"
+block drop in quick on vlan03 inet from (vlan03:network) to 192.168.0.0/16 label "14e3d1aa-1151-4614-acb5-a57074837989"
+block drop in quick on vlan03 inet proto tcp from (vlan03:network) to (self) port = ssh label "59841c83-b90c-45ff-a347-aa7e0c0348e1"
+block drop in quick on vlan03 inet proto tcp from (vlan03:network) to (self) port = http label "59841c83-b90c-45ff-a347-aa7e0c0348e1"
+block drop in quick on vlan03 inet proto tcp from (vlan03:network) to (self) port = https label "59841c83-b90c-45ff-a347-aa7e0c0348e1"
+pass in quick on vlan03 inet from (vlan03:network) to any flags S/SA keep state label "0c333f80-40af-400d-bdcd-b4ac2096652b"
+pass in quick on vlan02 inet proto tcp from (vlan02:network) to (self) port = domain flags S/SA keep state label "168135a2-516c-4bc1-bbb0-77a84e9aeb2d"
+pass in quick on vlan02 inet proto udp from (vlan02:network) to (self) port = domain keep state label "168135a2-516c-4bc1-bbb0-77a84e9aeb2d"
+pass in quick on vlan02 inet proto icmp from (vlan02:network) to (self) icmp-type echoreq keep state label "b7bae0c4-736d-4795-880e-f394400ae722"
+pass in quick on vlan02 inet proto icmp from (vlan02:network) to (self) icmp-type echorep keep state label "b7bae0c4-736d-4795-880e-f394400ae722"
+block drop in quick on vlan02 inet from (vlan02:network) to 10.0.0.0/8 label "ff072bef-8b07-4b18-9c28-d2e97c66a1b4"
+block drop in quick on vlan02 inet from (vlan02:network) to 192.168.0.0/16 label "391bf7d0-215c-41c6-97d8-8a4ed032dae7"
+block drop in quick on vlan02 inet proto tcp from (vlan02:network) to (self) port = ssh label "ecd5844f-2f87-49f9-b423-afe466d045c5"
+block drop in quick on vlan02 inet proto tcp from (vlan02:network) to (self) port = http label "ecd5844f-2f87-49f9-b423-afe466d045c5"
+block drop in quick on vlan02 inet proto tcp from (vlan02:network) to (self) port = https label "ecd5844f-2f87-49f9-b423-afe466d045c5"
+pass in quick on vlan02 inet from (vlan02:network) to any flags S/SA keep state label "c6a5334d-444d-4ede-ae6f-e0809f207806"
