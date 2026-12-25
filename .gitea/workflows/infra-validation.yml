@@ -64,8 +64,8 @@ jobs:
             docker.io/prom/alertmanager:latest check-config /etc/alertmanager/alertmanager.yml
 
   deploy-wall-monitor:
-    # Manual only: never runs on push.
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy == 'true'
+    # A push to main deploys the page to the Pi 400. A manual run with deploy=true also updates Alertmanager.
+    if: github.ref_name == 'main' && (github.event_name == 'push' || inputs.deploy == 'true')
     needs: validate-infrastructure
     runs-on: rocky-host
     steps:
@@ -74,11 +74,14 @@ jobs:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           REF_NAME: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
         run: |
+          [ -n "$DEPLOY_SSH_KEY" ] || { echo "Set the DEPLOY_SSH_KEY secret first."; exit 1; }
           rm -rf repo
           git clone --depth 1 --branch "$REF_NAME" http://localhost:3030/aj/enterprise-homelab-ci.git repo
           cd repo
           KEY=$(mktemp); chmod 600 $KEY; trap 'rm -f $KEY' EXIT
           printf '%s\n' "$DEPLOY_SSH_KEY" > $KEY
+          if [ "$EVENT" = push ]; then set -- --limit pi400; else set -- -e "telegram_chat_id=$TELEGRAM_CHAT_ID"; fi
           ansible-playbook --private-key $KEY -i 07-ansible-automation/inventory.ini \
-            26-ipad-wall-monitor/deploy-wall-monitor.yml -e "telegram_chat_id=$TELEGRAM_CHAT_ID"
+            26-ipad-wall-monitor/deploy-wall-monitor.yml "$@"

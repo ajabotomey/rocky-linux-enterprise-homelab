@@ -24,6 +24,31 @@
         - { file: wall-monitor.container, dest: "{{ ansible_env.HOME }}/.config/containers/systemd/wall-monitor.container" }
       notify: Restart wall-monitor
 
+    - name: Restart now, so the check below sees the new files
+      ansible.builtin.meta: flush_handlers
+
+    - name: Fetch what the Pi is serving
+      ansible.builtin.uri:
+        url: "http://localhost:8080/{{ item.path }}"
+        return_content: true
+      loop:
+        - { path: "", file: index.html }
+        - { path: monitor.js, file: monitor.js }
+      register: served
+      retries: 6
+      delay: 3
+      until: served.status == 200
+      when: not ansible_check_mode
+
+    - name: Fail if the served page is not the one just deployed
+      ansible.builtin.assert:
+        that: item.content | trim == lookup('file', src + '/' + item.item.file) | trim
+        fail_msg: "{{ item.item.file }} is stale: restart wall-monitor on the Pi"
+      loop: "{{ served.results }}"
+      loop_control:
+        label: "{{ item.item.file }}"
+      when: not ansible_check_mode
+
   handlers:
     - name: Restart wall-monitor
       ansible.builtin.systemd:
