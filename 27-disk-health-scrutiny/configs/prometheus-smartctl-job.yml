@@ -1,0 +1,6 @@
+# Add this job under scrape_configs in prometheus.yml on rocky-lab01.
+# 192.168.1.50 is the Proxmox host. Port 9633 is smartctl_exporter's default.
+  - job_name: "proxmox_smart"
+    static_configs:
+      - targets:
+          - "192.168.1.50:9633"

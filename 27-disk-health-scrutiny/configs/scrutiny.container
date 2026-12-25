@@ -1,0 +1,19 @@
+[Unit]
+Description=Scrutiny SMART disk-health dashboard (web + InfluxDB, omnibus)
+After=network-online.target
+
+[Container]
+Image=ghcr.io/analogj/scrutiny:master-omnibus
+ContainerName=scrutiny
+# Host network matches the other rootless Quadlets on this host.
+Network=host
+EnvironmentFile=%h/scrutiny/scrutiny.env
+Volume=%h/scrutiny/config:/opt/scrutiny/config:Z
+Volume=%h/scrutiny/influxdb:/opt/scrutiny/influxdb:Z
+
+[Service]
+Restart=always
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target
