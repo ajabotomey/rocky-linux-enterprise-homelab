@@ -53,7 +53,7 @@ Scrutiny adds a SMART history dashboard and Telegram notifications. It is a seco
 - SMART overall status can say PASSED while attribute counts are non-zero. Alert on attributes, not only on the overall status.
 - A Prometheus `rule_files` entry must be an absolute path inside the container, or the reload fails.
 - The first collector run failed with `no route to host` to `192.168.1.166:6060`. The hub was listening, but firewalld did not list the port. Fixed with a permanent rich rule that accepts TCP 6060 from `192.168.1.50/32` only. A browser on the PC (`192.168.1.240`) cannot reach the hub on that port, which is intended until a second rule is approved.
-- Scrutiny flagged `sdb` (device status 2) even though its SMART data is clean. The flag comes from Scrutiny's observed-failure-rate model, which had only one sample when checked. Treat it as a watch item, not a failure.
+- Scrutiny notifications labelled `sdb` (`ScrutinyFailure`) arrived at the 20:05, 20:20 and 20:35 collector runs. `sdb`'s own SMART data is clean. The journal shows the collector logging exit code 64 on `sda` just before it processes `sdb`, so the alert most likely belongs to `sda`. Attribution is not yet confirmed in the hub UI (see Follow-Ups).
 
 ## Proof of Work
 | File | Where it goes | Status |
@@ -77,7 +77,8 @@ Checks on 2026-12-25:
 
 ## Follow-Ups
 - `sda`: run `smartctl -l error /dev/sda` and `journalctl -k | grep -i 'I/O error'` on the Proxmox host, then record the result here. Not yet run.
-- Replace `sda`. The SSD replacement is a longer-term item, and the nightly backup should move to `backup` storage first.
-- `sdb` is unmounted NTFS and is not used. Do not format or mount it without a decision. Re-check its Scrutiny status once more history builds up.
+- Replace `sda`. The SSD replacement is a longer-term item. The nightly backup has already moved to `backup` storage.
+- `sdb` is no longer unused. It is the `vmstore` VG (thin pool `vmstore-thin`) and holds all three lab VMs. Do not wipe or reformat it without a decision.
+- Confirm which device the `sdb` Scrutiny failure belongs to: check the `sdb` device page in the hub UI, and `journalctl -u scrutiny-collector` on the Proxmox host. Do not treat the `sdb` label as a failure until this is confirmed.
 - Scrutiny notifications may repeat on each 15-minute collection run while `sda` is flagged. Check the 19:35 and later runs, and tune if it is too noisy.
-- Proxmox backup job still writes to `local`, which sits on `sda`. Its change to `backup` (CIFS on `192.168.1.240`) is approved but not yet applied.
+- Proxmox backup job writes to `backup` (CIFS on `192.168.1.240`), applied 2026-12-25. Tonight's 02:00 run is the first test. Check it in the morning.
