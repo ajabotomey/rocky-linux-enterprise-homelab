@@ -1,0 +1,12 @@
+[Unit]
+Description=smartctl_exporter (SMART metrics for Prometheus)
+After=network-online.target
+
+[Service]
+# Needs root to run smartctl against /dev/sda and /dev/sdb.
+# Binary path assumes a manual install to /usr/local/bin. Check the release notes for the current asset name.
+ExecStart=/usr/local/bin/smartctl_exporter --web.listen-address=:9633
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

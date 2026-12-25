@@ -34,6 +34,13 @@ An empty `up` result is never green. A host with `up == 0` shows DOWN, not "0 %"
 ## What Kuma still does
 Kuma still runs the HTTP and TCP checks for individual services. The page reads its `/metrics`, shows every monitor as a chip and lists the ones that are down. Chips are hidden when that data is older than 60 s.
 
+## Disk tiles
+The page queries `sum by (device) (smartctl_device_attribute{attribute_value_type="raw", attribute_name=~"Current_Pending_Sector|Reported_Uncorrect|Reallocated_Sector_Ct"})` through the `/prom/` proxy and draws one tile per disk. Source is `smartctl_exporter` on the Proxmox host (`192.168.1.50:9633`, Prometheus job `proxmox_smart`).
+- Tile is red with the count when the sum is above 0. Otherwise it reads "No bad sectors".
+- Overall SMART status is not used for the tile: `sda` reported PASSED while its attribute counts were non-zero.
+- The matching alert rules are in `27-disk-health-scrutiny/configs/disk-alert-rules.yml`. Once loaded on `rocky-lab01`, they go through Alertmanager, so they also drive the banner and the Telegram alert.
+- Tiles do not change the banner rules above.
+
 ## Known gap
 Alertmanager runs on `rocky-lab01`. If that host dies, no Telegram alert is sent. The iPad shows red within 60 s, but nobody is looking at it. Off-host alerting (Lab 23's Pi) would close this.
 
@@ -66,6 +73,11 @@ sudo ufw status | grep 8080
 |------|----|------|
 | iPad | Pi 400 | 8080/tcp |
 | Pi 400 | `rocky-lab01` | 9091/tcp, 9093/tcp |
+
+## Deploy log
+- **2026-12-25:** Pi 400 wall page restored to `origin/main` `d7ac7ff` (service chips and short host names from `86dcb27`), plus the disk tiles from branch `lab-26-disk-health-tile`. `index.html` was copied with `scp` and `wall-monitor` restarted with `systemctl --user restart wall-monitor`. The iPad showed 11 of 11 services and both disk tiles afterwards. Ansible was not used.
+- Verify a copy on the Pi with `md5sum ~/wall-monitor/*` and compare it with the repo copies. The Pi's `monitor.js` and `nginx.conf.template` were not checked, so do that before the next change.
+- The disk tiles are not yet on `main`. Merge `lab-26-disk-health-tile` first, then redeploy with the playbook (`--limit pi400`).
 
 ## iPad setup
 1. Settings, Display & Brightness, Auto-Lock: **Never**. Safari pauses page timers when the iPad locks, and a sleeping wall monitor can't turn red.
