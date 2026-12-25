@@ -47,3 +47,16 @@ ID# ATTRIBUTE_NAME          FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_
 198 Offline_Uncorrectable   0x0030   252   252   000    Old_age   Offline      -       0
 199 UDMA_CRC_Error_Count    0x0036   200   200   000    Old_age   Always       -       0
 200 Multi_Zone_Error_Rate   0x002a   100   100   000    Old_age   Always       -       36250
+
+== Scrape target and alert rules (rocky-lab01) ==
+aj@rocky-lab01:~/rocky-linux-enterprise-homelab$ curl -s 'http://192.168.1.166:9091/api/v1/query?query=up%7Bjob%3D%22proxmox_smart%22%7D'; echo; curl -s http://192.168.1.166:9091/api/v1/rules | grep -o '"name":"[^"]*"'
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"up","instance":"192.168.1.50:9633","job":"proxmox_smart"},"value":[1798189135.527,"1"]}]}}
+"name":"enterprise_linux_alerts"
+"name":"InstanceDown"
+"name":"SystemdUnitFailed"
+"name":"HighDiskUsage"
+"name":"disk_health_alerts"
+"name":"DiskPendingSectors"
+"name":"DiskReportedUncorrectable"
+"name":"DiskReallocatedSectors"
+"name":"SmartStatusFailed"

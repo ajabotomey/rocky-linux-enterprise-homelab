@@ -59,7 +59,7 @@ Scrutiny adds a SMART history dashboard and Telegram notifications. It is a seco
 | `configs/scrutiny.container` | `~/.config/containers/systemd/` on `rocky-lab01` | Written, not started |
 | `configs/scrutiny.env.example` | Copy to `~/scrutiny/scrutiny.env` on `rocky-lab01`, mode 600 | Template only. The filled-in file is on the host and not in git |
 
-[`verification-output.txt`](./verification-output.txt): exporter service and version, and the `sda` SMART attributes.
+[`verification-output.txt`](./verification-output.txt): exporter service and version, the `sda` SMART attributes, the scrape target and the loaded alert rules.
 
 ## Follow-Ups
 - `sda`: run `smartctl -l error /dev/sda` and `journalctl -k | grep -i 'I/O error'` on the Proxmox host, then record the result here.
