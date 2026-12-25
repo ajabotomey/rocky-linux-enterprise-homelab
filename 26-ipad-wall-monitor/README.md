@@ -18,7 +18,7 @@ iPad (Safari 16) --HTTP:8080--> Pi 400 nginx (Quadlet, host network)
 | `nginx.conf.template` | Pi 400 | Allowlist: only the three paths above plus `/`; everything else is 404. The Kuma key is injected from `/etc/wall-monitor.env` and never reaches the iPad. |
 | `wall-monitor.container` | Pi 400 | Rootless Quadlet, `nginx:stable`, read-only mounts. |
 | `alertmanager.yml` | `rocky-lab01` | Adds a Telegram receiver (phone alerts only; the iPad has no sound). |
-| `deploy-wall-monitor.yml` | Ansible | Manual deploy from Gitea; rolls the Alertmanager config back on failure. |
+| `deploy-wall-monitor.yml` | Ansible | Deploys the page on each push to Gitea; a manual run also updates Alertmanager and rolls it back on failure. |
 
 The page runs on the Pi 400, not on the machines it monitors, so it keeps working when `rocky-lab01` is down.
 
@@ -77,7 +77,7 @@ sudo ufw status | grep 8080
 ## Deploy log
 - **2026-12-25:** Pi 400 wall page restored to `origin/main` `d7ac7ff` (service chips and short host names from `86dcb27`), plus the disk tiles from branch `lab-26-disk-health-tile`. `index.html` was copied with `scp` and `wall-monitor` restarted with `systemctl --user restart wall-monitor`. The iPad showed 11 of 11 services and both disk tiles afterwards. Ansible was not used.
 - Verify a copy on the Pi with `md5sum ~/wall-monitor/*` and compare it with the repo copies. The Pi's `monitor.js` and `nginx.conf.template` were not checked, so do that before the next change.
-- The disk tiles are not yet on `main`. Merge `lab-26-disk-health-tile` first, then redeploy with the playbook (`--limit pi400`).
+- The disk tiles have since been merged into `main`, so the automatic deploy includes them.
 
 ## iPad setup
 1. Settings, Display & Brightness, Auto-Lock: **Never**. Safari pauses page timers when the iPad locks, and a sleeping wall monitor can't turn red.
@@ -85,7 +85,18 @@ sudo ufw status | grep 8080
 3. Leave the iPad on power.
 
 ## CI/CD
-`.gitea/workflows/infra-validation.yml` runs the node self-test, validates the Alertmanager config with `amtool`, and syntax-checks the playbook. The deploy job runs only on manual trigger. (Remove the temporary branch trigger `lab26-ipad-wall-monitor` from `push.branches` before merge.)
+`.gitea/workflows/infra-validation.yml` runs on every push to Gitea's `main`. It runs the page test (`monitor.test.js`), checks the nginx and Alertmanager configs and syntax-checks the playbooks, along with the repo's OpenTofu and Kubernetes checks.
+
+If those pass, `deploy-wall-monitor` copies the page to the Pi 400, restarts `wall-monitor` when a file changed, and fails if the Pi serves anything other than the new `index.html` and `monitor.js`. Alertmanager is only updated by a manual run with `deploy` set to `true`.
+
+| Gitea secret | Used for |
+|--------------|----------|
+| `DEPLOY_SSH_KEY` | Private key for deploys. Its public half is in `~/.ssh/authorized_keys` on the Pi 400, limited with `from="192.168.1.166"`. A manual run also needs it on `rocky-lab01`. |
+| `TELEGRAM_CHAT_ID` | Manual runs only, for the Alertmanager config. |
+
+Anyone who can push to Gitea's `main` can change what runs on the Pi 400.
+
+`./push-all.sh` (`.\push-all` on Windows) pushes `main` to Gitea and GitHub. A change merged on GitHub deploys only once it has been pushed to Gitea.
 
 ## Lessons
 - nginx `alias` on `location = /` makes the index module look for `index.htmlindex.html` and return 500. Use `root` plus `try_files`. nginx logs it at `[alert]`, so `grep -i error` misses it.
