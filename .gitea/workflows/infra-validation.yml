@@ -44,6 +44,11 @@ jobs:
           cd repo
           kubectl apply --dry-run=client -f 16-kubernetes-basics-k3s/manifests/web-app-stack.yaml
 
+      - name: Test the wall monitor page logic
+        run: |
+          cd repo
+          podman run --rm -v $PWD/26-ipad-wall-monitor/configs:/app:ro,Z -w /app docker.io/library/node:22-alpine node monitor.test.js
+
       - name: Validate nginx config
         run: |
           cd repo
