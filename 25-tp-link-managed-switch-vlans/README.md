@@ -131,5 +131,79 @@ Firewall policy: VLANs 20, 30 and 40 reach the internet only, not each other or 
 - [ ] Live test: one device on a VLAN port (DHCP, internet, DNS, blocked access to the lab and house LAN)
 - [ ] Devices moved onto VLANs
 
+### Cutover record (2026-12-27)
+
+Status (2026-12-27): WAN is live and the gaming PC's wired link carries internet traffic. The M93p USB WAN adapter (`nic0`) is back in Starlink router port 2, and OPNsense reaches the internet. No switch, Pi or Mac changes have been made. Phase 0 (read-only checks) still has open items below.
+
+**Upstream (WAN)**
+- Starlink feed: switch port 8, 1000Full, no errors. Starlink router at `192.168.1.1`.
+- M93p WAN is `vmbr1` on `nic0` (USB Ethernet, driver `cdc_ncm`), cabled to Starlink router port 2. `nic0` has carrier and is forwarding on `vmbr1`. OPNsense WAN (static `192.168.1.190`) reaches the internet with the ping source left blank.
+- Earlier fault: the adapter was unplugged during testing, so it showed NO-CARRIER. OPNsense showed WAN as up only because of its static address.
+- Gaming PC: `Ethernet 3` (Realtek, VLAN 30, `10.0.30.102`) reaches `https://1.1.1.1` with `301` through OPNsense. Its route metric is now 5, so general traffic prefers the wired link. Wi-Fi (metric 30) and the Intel `Ethernet` (metric 25) remain fallbacks. The change was made with `Set-NetIPInterface -InterfaceIndex 36 -InterfaceMetric 5`. That command printed two "Access is denied" errors, but the readback showed metric 5 and the route check confirmed it.
+
+**Device map (from command output)**
+
+| Device | Switch port (per chat) | Current address | MAC | Planned VLAN |
+|--------|------------------------|-----------------|-----|--------------|
+| Admin PC, built-in Intel | 1 | `10.0.0.2/24` (static) | n/a | 10 (unchanged) |
+| Mac Mini | 2 | `en0` `192.168.1.29`; Wi-Fi `en1` `192.168.1.196` | not recorded | 30 |
+| Proxmox laptop | 3 | `192.168.1.50` | not recorded | stays on VLAN 1 for now |
+| M93p (`pve-fw01`) | 4 (see conflict 1) | `10.0.0.10/24` on `vmbr0` | n/a | 10 untagged, 20/30/40 tagged |
+| Gaming PC, Realtek USB | 5 (see conflict 1) | DHCP `10.0.30.102` | `00:e0:4c:68:00:78` | 30 |
+| Pi 400 (`ajhomelab-node2`) | 6 | `eth0` `192.168.1.209` (static, netplan) | `e4:5f:01:9d:22:24` | 1 (kept on VLAN 1 by decision 2026-12-27; reservation `10.0.20.10` exists but is unused) |
+| Pi 5 (`raspberrypi`) | 7 | `eth0` `10.0.20.11` (SERVERS, reservation); Wi-Fi `192.168.1.102` | `2c:cf:67:1f:d9:5c` | 20 (moved 2026-12-27) |
+| Starlink router | 8 | `192.168.1.1` | n/a | 1 (unchanged until OPNsense routes) |
+| Switch management | n/a | `192.168.1.250` (HTTP only) | n/a | 1 (unchanged) |
+
+**Conflicts to resolve before any VLAN change**
+1. **Ports 4 and 5 (resolved 2026-12-27).** The 802.1Q VLAN table matches the port map: port 4 is untagged on VLAN 30 (gaming PC, lease `10.0.30.102`), and port 5 is untagged on VLAN 10 and tagged on 20, 30 and 40 (M93p trunk). The earlier chat reading had them swapped.
+2. **Kea pools (resolved 2026-12-27).** Kea DHCPv4 Subnets shows all three: SERVERS `10.0.20.0/24` pool `10.0.20.100-10.0.20.200`, CLIENTS `10.0.30.0/24` pool `10.0.30.100-10.0.30.200`, GUESTS `10.0.40.0/24` pool `10.0.40.100-10.0.40.200`. The earlier "CLIENTS only" reading was wrong. No reservations exist yet.
+3. **Gaming PC address.** The README says `10.0.30.101`. The current lease is `10.0.30.102`.
+
+**Planned changes (not yet approved)**
+- Pi 400 and Pi 5: SERVERS VLAN 20, DHCP reservations on the MACs above, at addresses outside the pool. Pi 400 switches from static to DHCP; it is changed in netplan with `netplan try`, so it rolls back if the connection drops.
+- Mac Mini: CLIENTS VLAN 30, DHCP reservation outside `10.0.30.100-200`. Changed last, and not during a stream.
+- Exact addresses are chosen once the pools are confirmed.
+
+**Open checks**
+- Whether Wi-Fi devices on `192.168.1.x` need the Starlink router once the cutover is done.
+- Switch MAC table, not yet checked: the OPNsense WAN MAC (`BC:24:11:0F:73:2D`) and the USB NIC MAC (`88:76:B9:C5:FB:86`) should not appear on switch port 8 or port 5. Port 8 and the USB adapter both reach the Starlink router, so the switch must never bridge the two uplinks.
+- The admin PC's port 1 is untagged on `10.0.0.0/24`, while OPNsense's LAN is VLAN 10 on the same bridge. Confirm the switch and Proxmox agree before changing port 1 or 5.
+- Switch VLAN membership and PVID screenshots for ports 1 to 8.
+- rocky-lab01 and `~/.ssh` references to the old Pi addresses (file names only).
+
+**Rollback**
+- Current state: Starlink on port 8, USB WAN on Starlink port 2, gaming PC metric 5.
+- WAN rollback: unplug the USB adapter from Starlink port 2, and set the gaming PC metric back to 100 (`Set-NetIPInterface -InterfaceIndex 36 -InterfaceMetric 100`). Without the metric change, the gaming PC keeps preferring a wired route that no longer reaches the internet.
+- For each device: restore its saved network config and move it back to VLAN 1.
+- Gaming PC: Ethernet 3 metric was restored to 5 on 2026-12-27 after the wired path was verified. Reverting it is covered under WAN rollback above.
+
+### Results (2026-12-27)
+
+The Pi 5 moved to SERVERS. The Pi 400 stays on VLAN 1 by decision.
+
+**Done**
+- Pi 5 on switch port 7, VLAN 20 (SERVERS). Kea reservation `10.0.20.11` for MAC `2c:cf:67:1f:d9:5c`. Its Wi-Fi address `192.168.1.102` is kept as a second route.
+- Pi 5 reaches the internet on VLAN 20 (`1.1.1.1` pings 3/3). Its gateway `10.0.20.1` does not answer ping, because the SERVERS rules block ICMP to the firewall.
+- Pi 400 stays on VLAN 1 (port 6 untouched). It cannot reach `10.0.20.11` (ping 100% loss), so its Kuma monitors use the Pi 5 Wi-Fi address `192.168.1.102`.
+
+**Kuma path (PC → OPNsense → NPM on Pi 5 → Kuma on Pi 400)**
+- OPNsense SERVERS: pass TCP from `10.0.20.11` to `192.168.1.209:3001`. At first the rule was saved but not applied, which caused the initial timeout. Logging on this rule is now off.
+- OPNsense CLIENTS: pass HTTP and HTTPS from the CLIENTS network to `10.0.20.11`, one port per rule.
+- Pi 5 `ufw`: the default is deny, and only `192.168.1.0/24` was allowed on 22, 80 and 443. Added `80,443/tcp` from `10.0.30.0/24` ("CLIENTS to NPM"). Without it, CLIENTS reached NPM's address but got no answer.
+- Pi 400 `ufw`: port 3001 allowed from `10.0.20.11`, `192.168.1.102` and the OPNsense WAN `192.168.1.190`. The stale `192.168.1.75` rule was removed.
+- OPNsense Unbound overrides for `kuma`, `vaultwarden`, `ajhomelab.com` and `npm` point to `10.0.20.11`. The `kuma` and `vaultwarden` overrides had been `192.168.1.75`, the Pi 5's old wired address, so LAN clients resolved to a host that no longer existed.
+- Cloudflare: the `*`, apex and `www` A records were set to `10.0.20.11` and then restored to their previous value, `192.168.1.75`. LAN names are handled by the Unbound overrides instead.
+
+**Verified**
+- From the PC browser: Kuma, Vaultwarden, the homepage (`ajhomelab.com`) and NPM (`npm.ajhomelab.com`) all load.
+- Kuma monitors on the Pi 400 are green. The Pi 5 SSH monitor is a TCP check of `192.168.1.102:22`. The Vaultwarden monitor is a TCP check of `192.168.1.102:443`. An HTTP check of Vaultwarden would need a hosts-file entry on the Pi 400 to resolve its name, and that has not been added.
+
+**Open**
+- Mac Mini still on VLAN 1. Move it later, outside a stream.
+- Pi 400 still on VLAN 1. Its move to VLAN 20 is undecided. The reservation `10.0.20.10` is ready if it moves.
+- Blocked-access checks for a VLAN 20 device (no access to `10.0.0.0/8` or `192.168.0.0/16`) have not been run.
+- Vaultwarden HTTP monitor needs the hosts-file entry above.
+
 ### Related
 - Lab 22, WireGuard VPN and segmentation: the remote-access path to the LAN
