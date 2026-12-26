@@ -131,5 +131,49 @@ Firewall policy: VLANs 20, 30 and 40 reach the internet only, not each other or 
 - [ ] Live test: one device on a VLAN port (DHCP, internet, DNS, blocked access to the lab and house LAN)
 - [ ] Devices moved onto VLANs
 
+### Cutover record (2026-12-27)
+
+Status: Phase 0 (read-only) in progress. Nothing on the switch, OPNsense, the Pis, the Mac or the Starlink link has been changed.
+
+**Upstream (WAN)**
+- Starlink feed: switch port 8, 1000Full, no errors. Starlink router at `192.168.1.1`.
+- M93p WAN is `vmbr1` on `nic0` (USB Ethernet, driver `cdc_ncm`). It shows NO-CARRIER because no cable is attached. OPNsense shows WAN as up because it has a static address (`192.168.1.190`), not because the link is up.
+- Result: OPNsense has no working upstream. The gaming PC reaches the internet over Wi-Fi, through a route-metric workaround.
+
+**Device map (from command output)**
+
+| Device | Switch port (per chat) | Current address | MAC | Planned VLAN |
+|--------|------------------------|-----------------|-----|--------------|
+| Admin PC, built-in Intel | 1 | `10.0.0.2/24` (static) | n/a | 10 (unchanged) |
+| Mac Mini | 2 | `en0` `192.168.1.29`; Wi-Fi `en1` `192.168.1.196` | not recorded | 30 |
+| Proxmox laptop | 3 | `192.168.1.50` | not recorded | stays on VLAN 1 for now |
+| M93p (`pve-fw01`) | 4 (see conflict 1) | `10.0.0.10/24` on `vmbr0` | n/a | 10 untagged, 20/30/40 tagged |
+| Gaming PC, Realtek USB | 5 (see conflict 1) | DHCP `10.0.30.102` | `00:e0:4c:68:00:78` | 30 |
+| Pi 400 (`ajhomelab-node2`) | 6 | `eth0` `192.168.1.209` (static, netplan) | `e4:5f:01:9d:22:24` | 20 |
+| Pi 5 (`raspberrypi`) | 7 | `eth0` `192.168.1.75` (DHCP, NetworkManager `Wired connection 1`) | `2c:cf:67:1f:d9:5c` | 20 |
+| Starlink router | 8 | `192.168.1.1` | n/a | 1 (unchanged until OPNsense routes) |
+| Switch management | n/a | `192.168.1.250` (HTTP only) | n/a | 1 (unchanged) |
+
+**Conflicts to resolve before any VLAN change**
+1. **Ports 4 and 5.** The chat says port 4 is the M93p and port 5 is the gaming PC. The port map above says port 4 is the PC's USB adapter on VLAN 30 and port 5 is the M93p trunk. One of these is out of date. Check the switch's port and VLAN pages before anything moves.
+2. **Kea pools (resolved 2026-12-27).** Kea DHCPv4 Subnets shows all three: SERVERS `10.0.20.0/24` pool `10.0.20.100-10.0.20.200`, CLIENTS `10.0.30.0/24` pool `10.0.30.100-10.0.30.200`, GUESTS `10.0.40.0/24` pool `10.0.40.100-10.0.40.200`. The earlier "CLIENTS only" reading was wrong. No reservations exist yet.
+3. **Gaming PC address.** The README says `10.0.30.101`. The current lease is `10.0.30.102`.
+
+**Planned changes (not yet approved)**
+- Pi 400 and Pi 5: SERVERS VLAN 20, DHCP reservations on the MACs above, at addresses outside the pool. Pi 400 switches from static to DHCP; it is changed in netplan with `netplan try`, so it rolls back if the connection drops.
+- Mac Mini: CLIENTS VLAN 30, DHCP reservation outside `10.0.30.100-200`. Changed last, and not during a stream.
+- Exact addresses are chosen once the pools are confirmed.
+
+**Open checks**
+- Whether Wi-Fi devices on `192.168.1.x` need the Starlink router once the cutover is done.
+- The admin PC's port 1 is untagged on `10.0.0.0/24`, while OPNsense's LAN is VLAN 10 on the same bridge. Confirm the switch and Proxmox agree before changing port 1 or 5.
+- Switch VLAN membership and PVID screenshots for ports 1 to 8.
+- rocky-lab01 and `~/.ssh` references to the old Pi addresses (file names only).
+
+**Rollback**
+- Current state: Starlink on port 8, so the house LAN is working. Nothing needs undoing yet.
+- For each device: restore its saved network config and move it back to VLAN 1.
+- Gaming PC: restore Ethernet 3 metric to 5 once wired works (`Set-NetIPInterface -InterfaceIndex 36 -InterfaceMetric 5`).
+
 ### Related
 - Lab 22, WireGuard VPN and segmentation: the remote-access path to the LAN
