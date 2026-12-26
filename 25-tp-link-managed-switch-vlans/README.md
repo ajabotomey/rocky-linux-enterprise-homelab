@@ -184,8 +184,13 @@ The Pi 5 moved to SERVERS. The Pi 400 stays on VLAN 1 by decision.
 
 **Done**
 - Pi 5 on switch port 7, VLAN 20 (SERVERS). Kea reservation `10.0.20.11` for MAC `2c:cf:67:1f:d9:5c`. Its Wi-Fi address `192.168.1.102` is kept as a second route.
-- Pi 5 reaches the internet on VLAN 20 (`1.1.1.1` pings 3/3). Its gateway `10.0.20.1` does not answer ping, because the SERVERS rules block ICMP to the firewall.
+- Pi 5 reaches the internet on VLAN 20 (`ping -I eth0 1.1.1.1` pings 3/3, via OPNsense). Its gateway `10.0.20.1` does not answer ping, because the SERVERS rules block ICMP to the firewall.
 - Pi 400 stays on VLAN 1 (port 6 untouched). It cannot reach `10.0.20.11` (ping 100% loss), so its Kuma monitors use the Pi 5 Wi-Fi address `192.168.1.102`.
+
+**SERVERS firewall rule order (fixed 2026-12-27)**
+- The `SERVERS internet` pass (any destination) sat above `SERVERS block 192.168/16`, so SERVERS devices could reach the Starlink router and the house LAN (`ping -I eth0 192.168.1.1` replied, TTL 63, routed through OPNsense).
+- Fix: `SERVERS block 192.168/16` moved above `SERVERS internet`, then applied. The rule list now matches the order in the OPNsense Configuration section above.
+- Ping results after the fix (run on the Pi 5, forced out eth0): `10.0.0.10` 100% loss; `192.168.1.1` 100% loss; `1.1.1.1` replies.
 
 **Kuma path (PC → OPNsense → NPM on Pi 5 → Kuma on Pi 400)**
 - OPNsense SERVERS: pass TCP from `10.0.20.11` to `192.168.1.209:3001`. At first the rule was saved but not applied, which caused the initial timeout. Logging on this rule is now off.
@@ -202,7 +207,8 @@ The Pi 5 moved to SERVERS. The Pi 400 stays on VLAN 1 by decision.
 **Open**
 - Mac Mini still on VLAN 1. Move it later, outside a stream.
 - Pi 400 still on VLAN 1. Its move to VLAN 20 is undecided. The reservation `10.0.20.10` is ready if it moves.
-- Blocked-access checks for a VLAN 20 device (no access to `10.0.0.0/8` or `192.168.0.0/16`) have not been run.
+- Blocked-access checks for the Pi 5 on VLAN 20: done (see the rule-order fix above). The Pi 400 has not been tested from SERVERS and is still on VLAN 1.
+- Kuma re-checked from the PC browser after the rule change: loads.
 - Vaultwarden HTTP monitor needs the hosts-file entry above.
 
 ### Related
