@@ -1,0 +1,14 @@
+[Unit]
+Description=RackPeek homelab inventory
+
+[Container]
+Image=docker.io/aptacode/rackpeek:latest
+ContainerName=rackpeek
+PublishPort=8081:8080
+Volume=rackpeek-config:/app/config:Z
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
