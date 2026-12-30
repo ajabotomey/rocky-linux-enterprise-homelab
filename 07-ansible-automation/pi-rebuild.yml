@@ -191,12 +191,16 @@
         - "{{ ansible_env.HOME }}/.config/systemd/user"
         - "{{ ansible_env.HOME }}/.local/bin"
         - "{{ ansible_env.HOME }}/backups/uptime-kuma"
+        - "{{ ansible_env.HOME }}/backups/rackpeek"
 
-    - name: Install the Uptime Kuma Quadlet
+    - name: Install the Uptime Kuma and RackPeek Quadlets
       ansible.builtin.copy:
-        src: "{{ playbook_dir }}/../23-off-host-monitoring-raspberry-pi/configs/uptime-kuma.container"
-        dest: "{{ ansible_env.HOME }}/.config/containers/systemd/uptime-kuma.container"
+        src: "{{ playbook_dir }}/../23-off-host-monitoring-raspberry-pi/configs/{{ item }}"
+        dest: "{{ ansible_env.HOME }}/.config/containers/systemd/{{ item }}"
         mode: "0644"
+      loop:
+        - uptime-kuma.container
+        - rackpeek.container
 
     - name: Install the Uptime Kuma backup script and units
       ansible.builtin.copy:
@@ -208,13 +212,29 @@
         - { src: "{{ playbook_dir }}/../23-off-host-monitoring-raspberry-pi/configs/kuma-backup.service", dest: "{{ ansible_env.HOME }}/.config/systemd/user/kuma-backup.service", mode: "0644" }
         - { src: "{{ playbook_dir }}/../23-off-host-monitoring-raspberry-pi/configs/kuma-backup.timer", dest: "{{ ansible_env.HOME }}/.config/systemd/user/kuma-backup.timer", mode: "0644" }
 
+    - name: Install the RackPeek backup script and units
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - { src: "{{ playbook_dir }}/../23-off-host-monitoring-raspberry-pi/configs/rackpeek-backup.sh", dest: "{{ ansible_env.HOME }}/.local/bin/rackpeek-backup.sh", mode: "0755" }
+        - { src: "{{ playbook_dir }}/../23-off-host-monitoring-raspberry-pi/configs/rackpeek-backup.service", dest: "{{ ansible_env.HOME }}/.config/systemd/user/rackpeek-backup.service", mode: "0644" }
+        - { src: "{{ playbook_dir }}/../23-off-host-monitoring-raspberry-pi/configs/rackpeek-backup.timer", dest: "{{ ansible_env.HOME }}/.config/systemd/user/rackpeek-backup.timer", mode: "0644" }
+
     # Quadlet units are generated, so they are started, not enabled (boot comes from [Install]).
-    - name: Start Uptime Kuma
+    # RackPeek was first started by hand with podman run. Remove that container once
+    # before the first run of this play, or the Quadlet fails on the name "rackpeek".
+    # The rackpeek-config volume is kept, so the inventory survives.
+    - name: Start Uptime Kuma and RackPeek
       ansible.builtin.systemd_service:
-        name: uptime-kuma.service
+        name: "{{ item }}"
         scope: user
         state: started
         daemon_reload: true
+      loop:
+        - uptime-kuma.service
+        - rackpeek.service
       when: not ansible_check_mode
 
     - name: Enable the Uptime Kuma backup timer
@@ -226,10 +246,28 @@
         daemon_reload: true
       when: not ansible_check_mode
 
+    - name: Enable the RackPeek backup timer
+      ansible.builtin.systemd_service:
+        name: rackpeek-backup.timer
+        scope: user
+        state: started
+        enabled: true
+        daemon_reload: true
+      when: not ansible_check_mode
+
   post_tasks:
     - name: Enable the off-site copy for Uptime Kuma
       ansible.builtin.systemd_service:
         name: "pi-offsite-sync@uptime-kuma.timer"
+        state: started
+        enabled: true
+        daemon_reload: true
+      become: true
+      when: not ansible_check_mode
+
+    - name: Enable the off-site copy for RackPeek
+      ansible.builtin.systemd_service:
+        name: "pi-offsite-sync@rackpeek.timer"
         state: started
         enabled: true
         daemon_reload: true
@@ -279,13 +317,41 @@
         proto: tcp
       loop: "{{ lan_ports }}"
 
-    # Kuma is only reached through the Pi 5's NPM proxy, so only the Pi 5 may connect to 3001.
-    - name: Allow Uptime Kuma from the Pi 5 only
+    # Kuma sources, matching the live pi400 rules: Pi 5 Wi-Fi via NPM, OPNsense WAN NAT, and the Pi 5 on SERVERS.
+    - name: Allow Uptime Kuma from the proxy and router sources
       community.general.ufw:
         rule: allow
         direction: in
-        from_ip: 192.168.1.75
+        from_ip: "{{ item.ip }}"
         to_port: 3001
+        proto: tcp
+        comment: "{{ item.comment }}"
+      loop:
+        - { ip: 192.168.1.102, comment: "Kuma via NPM from Pi 5 Wi-Fi" }
+        - { ip: 192.168.1.190, comment: "Kuma via NPM (OPNsense WAN NAT)" }
+        - { ip: 10.0.20.11, comment: "Kuma direct from Pi 5 SERVERS" }
+      when: inventory_hostname == 'pi400'
+
+    # RackPeek (8081): the PC's Wi-Fi address (DHCP, may change) and OPNsense WAN NAT.
+    - name: Allow RackPeek from the PC and OPNsense
+      community.general.ufw:
+        rule: allow
+        direction: in
+        from_ip: "{{ item }}"
+        to_port: 8081
+        proto: tcp
+      loop:
+        - 192.168.1.197
+        - 192.168.1.190
+      when: inventory_hostname == 'pi400'
+
+    # Node exporter scraping from rocky-lab01.
+    - name: Allow node exporter from rocky-lab01
+      community.general.ufw:
+        rule: allow
+        direction: in
+        from_ip: 192.168.1.166
+        to_port: 9100
         proto: tcp
       when: inventory_hostname == 'pi400'
 

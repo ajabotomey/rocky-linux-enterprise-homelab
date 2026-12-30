@@ -4,6 +4,7 @@ Description=Uptime Kuma status monitor
 [Container]
 Image=docker.io/louislam/uptime-kuma:2
 ContainerName=uptime-kuma
+AddCapability=NET_RAW
 PublishPort=3001:3001
 Volume=uptime-kuma-data:/app/data
 

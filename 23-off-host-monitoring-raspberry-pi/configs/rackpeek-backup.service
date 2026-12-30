@@ -1,0 +1,6 @@
+[Unit]
+Description=Export the RackPeek config volume
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/rackpeek-backup.sh
